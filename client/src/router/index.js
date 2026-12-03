@@ -1,0 +1,39 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
+
+const routes = [
+  { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
+  { path: '/', redirect: '/documents' },
+  { path: '/documents', name: 'documents', component: () => import('../views/DocumentsView.vue') },
+  {
+    path: '/employees',
+    name: 'employees',
+    component: () => import('../views/EmployeesView.vue'),
+    meta: { roles: ['Admin', 'Manager', 'Mentor'] }
+  },
+  { path: '/departments', name: 'departments', component: () => import('../views/DepartmentsView.vue') },
+  { path: '/plans', name: 'plans', component: () => import('../views/PlansView.vue') },
+  {
+    path: '/plans/new',
+    name: 'plan-new',
+    component: () => import('../views/PlanCreateView.vue'),
+    meta: { roles: ['Mentor', 'Admin'] }
+  },
+  { path: '/plans/:id', name: 'plan-detail', component: () => import('../views/PlanDetailView.vue'), props: true },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
+]
+
+const router = createRouter({ history: createWebHistory(), routes })
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  if (to.meta.public) return auth.isLoggedIn ? '/' : true
+  if (!auth.isLoggedIn) return '/login'
+
+  await auth.loadUser()
+  if (!auth.isLoggedIn) return '/login'
+  if (to.meta.roles && !to.meta.roles.includes(auth.role)) return '/'
+  return true
+})
+
+export default router

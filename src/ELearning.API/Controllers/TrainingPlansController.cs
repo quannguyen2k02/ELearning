@@ -1,0 +1,55 @@
+using ELearning.Application.TrainingPlans;
+using ELearning.Domain.Common;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ELearning.API.Controllers;
+
+[ApiController]
+[Route("api/training-plans")]
+[Authorize]
+public class TrainingPlansController : ControllerBase
+{
+    private readonly ITrainingPlanService _service;
+    public TrainingPlansController(ITrainingPlanService service) => _service = service;
+
+    [HttpGet]
+    public async Task<ActionResult<List<TrainingPlanSummaryDto>>> List([FromQuery] TrainingPlanQuery query, CancellationToken ct) =>
+        Ok(await _service.ListAsync(query, ct));
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<TrainingPlanDetailDto>> Get(int id, CancellationToken ct) =>
+        Ok(await _service.GetAsync(id, ct));
+
+    /// <summary>Mentor giao kế hoạch đào tạo (gồm nhiều kế hoạch nhỏ + deadline) cho nhân viên.</summary>
+    [HttpPost, Authorize(Roles = $"{AppRoles.Mentor},{AppRoles.Admin}")]
+    public async Task<ActionResult<TrainingPlanDetailDto>> Create(CreateTrainingPlanRequest request, CancellationToken ct)
+    {
+        var result = await _service.CreateAsync(request, ct);
+        return CreatedAtAction(nameof(Get), new { id = result.Id }, result);
+    }
+
+    /// <summary>Nhân viên đánh dấu kế hoạch nhỏ đã / chưa hoàn thành.</summary>
+    [HttpPut("{id:int}/tasks/{taskId:int}/completion")]
+    public async Task<ActionResult<TrainingPlanDetailDto>> SetCompletion(
+        int id, int taskId, SetCompletionRequest request, CancellationToken ct) =>
+        Ok(await _service.SetTaskCompletionAsync(id, taskId, request.Completed, ct));
+
+    /// <summary>Mentor đặt lại deadline mới cho kế hoạch nhỏ quá hạn.</summary>
+    [HttpPut("{id:int}/tasks/{taskId:int}/deadline"), Authorize(Roles = $"{AppRoles.Mentor},{AppRoles.Admin}")]
+    public async Task<ActionResult<TrainingPlanDetailDto>> ExtendDeadline(
+        int id, int taskId, ExtendDeadlineRequest request, CancellationToken ct) =>
+        Ok(await _service.ExtendTaskDeadlineAsync(id, taskId, request, ct));
+
+    /// <summary>Mentor đánh giá Pass / Fail khi nhân viên đã hoàn thành mọi kế hoạch nhỏ.</summary>
+    [HttpPost("{id:int}/evaluation"), Authorize(Roles = $"{AppRoles.Mentor},{AppRoles.Admin}")]
+    public async Task<ActionResult<TrainingPlanDetailDto>> Evaluate(int id, EvaluateRequest request, CancellationToken ct) =>
+        Ok(await _service.EvaluateAsync(id, request, ct));
+
+    [HttpDelete("{id:int}"), Authorize(Roles = $"{AppRoles.Mentor},{AppRoles.Admin}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _service.DeleteAsync(id, ct);
+        return NoContent();
+    }
+}

@@ -1,0 +1,88 @@
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { planApi, employeeApi } from '../api'
+import { errorMessage } from '../api/http'
+import { useAuthStore } from '../stores/auth'
+import { endOfDayIso, todayStr } from '../utils/format'
+
+const router = useRouter()
+const auth = useAuthStore()
+const employees = ref([])
+const error = ref('')
+const saving = ref(false)
+
+const form = reactive({
+  title: '',
+  description: '',
+  employeeId: '',
+  tasks: [{ title: '', description: '', deadline: '' }]
+})
+
+onMounted(async () => {
+  const res = await employeeApi.list({ isActive: true, pageSize: 200 })
+  employees.value = res.items.filter((e) => e.id !== auth.user.id)
+})
+
+const addTask = () => form.tasks.push({ title: '', description: '', deadline: '' })
+const removeTask = (i) => form.tasks.splice(i, 1)
+
+async function save() {
+  error.value = ''
+  saving.value = true
+  try {
+    const plan = await planApi.create({
+      title: form.title,
+      description: form.description || null,
+      employeeId: Number(form.employeeId),
+      tasks: form.tasks.map((t) => ({
+        title: t.title,
+        description: t.description || null,
+        deadline: endOfDayIso(t.deadline)
+      }))
+    })
+    router.push(`/plans/${plan.id}`)
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="page-head">
+    <h1>Giao kế hoạch đào tạo</h1>
+    <router-link to="/plans">← Quay lại</router-link>
+  </div>
+
+  <form class="card" @submit.prevent="save">
+    <div v-if="error" class="alert alert-error">{{ error }}</div>
+
+    <div class="grid-2">
+      <div class="field"><label>Tên kế hoạch</label><input v-model="form.title" required maxlength="300" /></div>
+      <div class="field">
+        <label>Giao cho nhân viên</label>
+        <select v-model="form.employeeId" required>
+          <option value="" disabled>-- Chọn nhân viên --</option>
+          <option v-for="e in employees" :key="e.id" :value="e.id">{{ e.employeeCode }} - {{ e.fullName }} ({{ e.role }} · {{ e.departmentName }})</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Mô tả</label><textarea v-model="form.description" maxlength="2000" /></div>
+
+    <h2 style="margin-top: 20px">Các kế hoạch nhỏ</h2>
+    <div v-for="(t, i) in form.tasks" :key="i" class="task-row-form">
+      <input v-model="t.title" placeholder="Nội dung công việc" required maxlength="300" />
+      <input v-model="t.description" placeholder="Ghi chú (tùy chọn)" maxlength="1000" />
+      <input v-model="t.deadline" type="date" :min="todayStr()" required title="Deadline (D.D)" />
+      <button type="button" class="btn-secondary btn-sm" :disabled="form.tasks.length === 1" @click="removeTask(i)">✕</button>
+    </div>
+    <button type="button" class="btn-secondary btn-sm" @click="addTask">+ Thêm kế hoạch nhỏ</button>
+
+    <div class="modal-foot">
+      <router-link to="/plans" class="btn-secondary" style="padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 8px; color: inherit">Hủy</router-link>
+      <button class="btn" :disabled="saving">{{ saving ? 'Đang lưu...' : 'Giao kế hoạch' }}</button>
+    </div>
+  </form>
+</template>

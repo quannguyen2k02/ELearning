@@ -1,0 +1,152 @@
+<script setup>
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { planApi } from '../api'
+import { errorMessage } from '../api/http'
+import { useAuthStore } from '../stores/auth'
+import { PLAN_STATUS, endOfDayIso, formatDate, formatDateTime, todayStr } from '../utils/format'
+
+const props = defineProps({ id: String })
+const router = useRouter()
+const auth = useAuthStore()
+
+const plan = ref(null)
+const error = ref('')
+const busy = ref(false)
+
+const isAssignee = computed(() => plan.value && plan.value.employeeId === auth.user.id)
+const canManage = computed(() => plan.value && (auth.isAdmin || plan.value.mentorId === auth.user.id))
+const evaluated = computed(() => plan.value && ['Passed', 'Failed'].includes(plan.value.status))
+const percent = computed(() => {
+  const t = plan.value?.tasks ?? []
+  return t.length ? Math.round((t.filter((x) => x.isCompleted).length * 100) / t.length) : 0
+})
+
+async function load() {
+  try { plan.value = await planApi.get(props.id) } catch (e) { error.value = errorMessage(e) }
+}
+onMounted(load)
+
+async function run(fn) {
+  error.value = ''
+  busy.value = true
+  try { plan.value = await fn() } catch (e) { error.value = errorMessage(e) } finally { busy.value = false }
+}
+
+const toggle = (task, ev) => {
+  const checked = ev.target.checked
+  return run(() => planApi.setCompletion(plan.value.id, task.id, checked)).then(() => {
+    // đồng bộ lại checkbox với dữ liệu server (phòng khi bị từ chối)
+    ev.target.checked = plan.value.tasks.find((t) => t.id === task.id).isCompleted
+  })
+}
+
+// ---------- Đặt lại deadline ----------
+const extending = ref(null)
+const ext = reactive({ date: '', reason: '' })
+function openExtend(task) { extending.value = task.id; ext.date = ''; ext.reason = '' }
+async function confirmExtend(task) {
+  await run(() => planApi.extendDeadline(plan.value.id, task.id, { newDeadline: endOfDayIso(ext.date), reason: ext.reason || null }))
+  if (!error.value) extending.value = null
+}
+
+// ---------- Đánh giá ----------
+const evalComment = ref('')
+function evaluate(passed) {
+  if (!confirm(`Xác nhận đánh giá ${passed ? 'PASS' : 'FAIL'}? Sau đó không thể thay đổi.`)) return
+  run(() => planApi.evaluate(plan.value.id, { passed, comment: evalComment.value || null }))
+}
+
+async function remove() {
+  if (!confirm('Xóa kế hoạch đào tạo này?')) return
+  try { await planApi.remove(plan.value.id); router.push('/plans') } catch (e) { error.value = errorMessage(e) }
+}
+</script>
+
+<template>
+  <div class="page-head">
+    <h1>Chi tiết kế hoạch đào tạo</h1>
+    <router-link to="/plans">← Quay lại</router-link>
+  </div>
+
+  <div v-if="error" class="alert alert-error">{{ error }}</div>
+
+  <template v-if="plan">
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+        <div>
+          <h2 style="font-size: 20px">{{ plan.title }}</h2>
+          <div v-if="plan.description" class="muted">{{ plan.description }}</div>
+        </div>
+        <div><span class="badge" :class="PLAN_STATUS[plan.status].cls">{{ PLAN_STATUS[plan.status].label }}</span></div>
+      </div>
+      <div class="grid-2" style="margin-top: 14px">
+        <div><span class="muted">Nhân viên:</span> <strong>{{ plan.employeeName }}</strong> <span class="mono muted">{{ plan.employeeCode }}</span></div>
+        <div><span class="muted">Mentor:</span> <strong>{{ plan.mentorName }}</strong></div>
+        <div><span class="muted">Ngày giao:</span> {{ formatDate(plan.createdAt) }}</div>
+        <div v-if="plan.evaluatedAt"><span class="muted">Ngày đánh giá:</span> {{ formatDate(plan.evaluatedAt) }}</div>
+      </div>
+      <div class="progress" style="margin-top: 14px"><div :style="{ width: percent + '%' }" /></div>
+      <div class="small muted" style="margin-top: 4px">{{ percent }}% hoàn thành</div>
+    </div>
+
+    <div class="card">
+      <h2>Các kế hoạch nhỏ</h2>
+      <div v-for="t in plan.tasks" :key="t.id" class="task" :class="{ done: t.isCompleted }">
+        <input
+          type="checkbox"
+          :checked="t.isCompleted"
+          :disabled="busy || !isAssignee || evaluated || (t.isOverdue && !t.isCompleted)"
+          :title="!isAssignee ? 'Chỉ nhân viên được giao mới đánh dấu được' : t.isOverdue ? 'Đã quá hạn - chờ mentor đặt lại deadline' : ''"
+          @change="toggle(t, $event)"
+        />
+        <div class="task-body">
+          <div class="task-title">{{ t.title }}</div>
+          <div v-if="t.description" class="muted small">{{ t.description }}</div>
+          <div class="task-meta">
+            <span class="small">Deadline: <strong>{{ formatDate(t.deadline) }}</strong></span>
+            <span v-if="t.isCompleted" class="badge badge-green">Hoàn thành {{ formatDate(t.completedAt) }}</span>
+            <span v-else-if="t.isOverdue" class="badge badge-red">Quá hạn</span>
+            <span v-else class="badge badge-gray">Chưa hoàn thành</span>
+          </div>
+
+          <ul v-if="t.deadlineChanges.length" class="history">
+            <li v-for="(c, i) in t.deadlineChanges" :key="i">
+              Đổi deadline {{ formatDate(c.oldDeadline) }} → {{ formatDate(c.newDeadline) }} ({{ formatDateTime(c.changedAt) }})<span v-if="c.reason"> – {{ c.reason }}</span>
+            </li>
+          </ul>
+
+          <div v-if="t.isOverdue && canManage && !evaluated">
+            <button v-if="extending !== t.id" class="btn-secondary btn-sm" style="margin-top: 8px" @click="openExtend(t)">Đặt lại deadline</button>
+            <form v-else class="extend-box" @submit.prevent="confirmExtend(t)">
+              <input v-model="ext.date" type="date" :min="todayStr()" required />
+              <input v-model="ext.reason" placeholder="Lý do (tùy chọn)" style="flex: 1; min-width: 160px" />
+              <button class="btn btn-sm" :disabled="busy">Lưu</button>
+              <button type="button" class="btn-secondary btn-sm" @click="extending = null">Hủy</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="plan.status === 'AwaitingEvaluation' && canManage" class="card">
+      <h2>Đánh giá kết quả</h2>
+      <div class="alert alert-info">Nhân viên đã hoàn thành tất cả kế hoạch nhỏ. Hãy đánh giá Pass hoặc Fail.</div>
+      <div class="field"><label>Nhận xét</label><textarea v-model="evalComment" maxlength="2000" /></div>
+      <div class="actions">
+        <button class="btn-success" :disabled="busy" @click="evaluate(true)">✔ Pass</button>
+        <button class="btn-danger" :disabled="busy" @click="evaluate(false)">✘ Fail</button>
+      </div>
+    </div>
+
+    <div v-if="evaluated" class="card">
+      <h2>Kết quả đánh giá</h2>
+      <span class="badge" :class="PLAN_STATUS[plan.status].cls" style="font-size: 14px">{{ PLAN_STATUS[plan.status].label }}</span>
+      <p v-if="plan.evaluationComment" style="margin-bottom: 0">{{ plan.evaluationComment }}</p>
+    </div>
+
+    <div v-if="canManage" style="text-align: right">
+      <button class="btn-danger btn-sm" @click="remove">Xóa kế hoạch</button>
+    </div>
+  </template>
+</template>
