@@ -12,7 +12,11 @@ public static class DbSeeder
 
     public static async Task SeedAsync(AppDbContext db, IPasswordHasher hasher)
     {
-        await db.Database.EnsureCreatedAsync();
+        // Có migration thì dùng Migrate, chưa có thì tạo bảng trực tiếp bằng EnsureCreated.
+        if (db.Database.GetMigrations().Any())
+            await db.Database.MigrateAsync();
+        else
+            await db.Database.EnsureCreatedAsync();
         if (await db.Employees.AnyAsync()) return;
 
         var hr = new Department { Code = "HR", Name = "Nhân sự", Description = "Phòng Nhân sự" };

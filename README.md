@@ -95,7 +95,11 @@ OpenAPI JSON (môi trường Development): `/openapi/v1.json`.
 ## Cấu hình & lưu ý khi đưa lên thực tế
 
 - `appsettings.json`: **đổi `Jwt:Key`** (≥ 32 ký tự, lưu bằng user-secrets / biến môi trường), `Storage:RootPath`, `Upload:MaxFileSizeMb`, `Cors:Origins`.
-- Bảng được tạo bằng `EnsureCreated`. Khi cần thay đổi schema về sau, chuyển sang EF Migrations (`dotnet ef migrations add Init`).
+- Chưa có migration thì API tạo bảng bằng `EnsureCreated`. Khi đã có migration, API tự `Migrate()` lúc khởi động.
+- Tạo migration (Visual Studio – Package Manager Console): đặt **ELearning.API** làm Startup Project, chọn **Default project = ELearning.Infrastructure**, rồi chạy `Add-Migration Init`. Hoặc dùng CLI từ thư mục gốc:
+  `dotnet ef migrations add Init --project src/ELearning.Infrastructure --startup-project src/ELearning.API`
+  Nếu đã chạy API trước đó (bảng tạo bằng EnsureCreated), hãy xóa database `elearning` rồi chạy lại để migration tạo bảng từ đầu.
+- `Database:ServerVersion` trong `appsettings.json` phải khớp loại MySQL bạn dùng (vd `8.0.36-mysql`, `10.11.0-mariadb`).
 - File lưu trên đĩa (`uploads/`). Muốn dùng S3 / Azure Blob: viết lớp mới implement `IFileStorage`.
 - Thẻ `<video>` / link tải không gửi được header `Authorization`, nên endpoint `/api/documents/{id}/file` nhận token qua `?access_token=`. Token nằm trong URL có thể bị lưu vào log; nếu cần chặt hơn, đổi sang cấp URL tải có hạn ngắn.
 - Tìm kiếm dùng `LIKE`; collation mặc định của MySQL 8 (`utf8mb4_0900_ai_ci`) không phân biệt hoa/thường và dấu.
