@@ -13,8 +13,12 @@ public static class DependencyInjection
     {
         var connectionString = config.GetConnectionString("Default")
             ?? throw new InvalidOperationException("Thiếu ConnectionStrings:Default (MySQL).");
-        services.AddDbContext<AppDbContext>(o =>
-            o.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+        // Khai báo ServerVersion trong cấu hình để Add-Migration không cần kết nối DB.
+        var versionText = config["Database:ServerVersion"];
+        var serverVersion = string.IsNullOrWhiteSpace(versionText)
+            ? ServerVersion.AutoDetect(connectionString)
+            : ServerVersion.Parse(versionText);
+        services.AddDbContext<AppDbContext>(o => o.UseMySql(connectionString, serverVersion));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         services.Configure<JwtSettings>(config.GetSection("Jwt"));
