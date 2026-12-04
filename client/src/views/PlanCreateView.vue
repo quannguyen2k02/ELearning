@@ -21,7 +21,7 @@ const form = reactive({
 })
 
 onMounted(async () => {
-  // Mentor: nhân viên cùng bộ phận; Admin: tất cả
+  // Cấp dưới của bạn (Admin: mọi bộ phận; còn lại: cùng bộ phận)
   employees.value = await planApi.assignees()
 })
 
@@ -64,7 +64,7 @@ async function save() {
     <div class="grid-2">
       <div class="field"><label>Tên kế hoạch</label><input v-model="form.title" required maxlength="300" /></div>
       <div class="field">
-        <label>Giao cho nhân viên</label>
+        <label>Giao cho nhân viên (cấp dưới)</label>
         <select v-model="form.employeeId" required>
           <option value="" disabled>-- Chọn nhân viên --</option>
           <option v-for="e in employees" :key="e.id" :value="e.id">{{ e.employeeCode }} - {{ e.fullName }} ({{ e.role }} · {{ e.departmentName }})</option>

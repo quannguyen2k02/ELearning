@@ -66,14 +66,27 @@ public class TrainingPlan
         return task;
     }
 
-    /// <summary>Nhân viên đánh dấu hoàn thành / chưa hoàn thành một kế hoạch nhỏ.</summary>
-    public void SetTaskCompletion(int taskId, bool completed, DateTime nowUtc)
+    /// <summary>Nhân viên đánh dấu hoàn thành (kèm ghi chú tùy chọn) / chưa hoàn thành một kế hoạch nhỏ.</summary>
+    public void SetTaskCompletion(int taskId, bool completed, string? note, DateTime nowUtc)
     {
         EnsureNotEvaluated();
         var task = FindTask(taskId);
-        if (completed) task.MarkCompleted(nowUtc);
+        if (completed) task.MarkCompleted(nowUtc, note);
         else task.MarkIncomplete();
         RecalculateStatus();
+    }
+
+    public TaskAttachment AddTaskAttachment(int taskId, string fileName, string storedFileName,
+        string contentType, long size, DateTime nowUtc)
+    {
+        EnsureNotEvaluated();
+        return FindTask(taskId).AddAttachment(fileName, storedFileName, contentType, size, nowUtc);
+    }
+
+    public TaskAttachment RemoveTaskAttachment(int taskId, int attachmentId)
+    {
+        EnsureNotEvaluated();
+        return FindTask(taskId).RemoveAttachment(attachmentId);
     }
 
     /// <summary>Mentor đặt lại deadline cho kế hoạch nhỏ đã quá hạn.</summary>

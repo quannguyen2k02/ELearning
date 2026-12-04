@@ -23,6 +23,9 @@ export const employeeApi = {
 
 export const documentApi = {
   search: (params) => http.get('/documents', { params }).then((r) => r.data),
+  get: (id) => http.get(`/documents/${id}`).then((r) => r.data),
+  /** Tải nội dung file (kèm header Authorization) để trình xem csv/xlsx tự phân tích. */
+  fileBuffer: (id) => http.get(`/documents/${id}/file`, { responseType: 'arraybuffer' }).then((r) => r.data),
   upload: (formData, onProgress) =>
     http
       .post('/documents', formData, {
@@ -44,8 +47,20 @@ export const planApi = {
   assignees: () => http.get('/training-plans/assignees').then((r) => r.data),
   get: (id) => http.get(`/training-plans/${id}`).then((r) => r.data),
   create: (body) => http.post('/training-plans', body).then((r) => r.data),
-  setCompletion: (id, taskId, completed) =>
-    http.put(`/training-plans/${id}/tasks/${taskId}/completion`, { completed }).then((r) => r.data),
+  /** Hoàn thành / bỏ hoàn thành một kế hoạch nhỏ. Ghi chú và tệp đính kèm không bắt buộc. */
+  setCompletion: (id, taskId, { completed, note, files = [] }) => {
+    const fd = new FormData()
+    fd.append('Completed', completed)
+    if (note) fd.append('Note', note)
+    files.forEach((f) => fd.append('Files', f))
+    return http.put(`/training-plans/${id}/tasks/${taskId}/completion`, fd).then((r) => r.data)
+  },
+  removeAttachment: (id, taskId, attachmentId) =>
+    http.delete(`/training-plans/${id}/tasks/${taskId}/attachments/${attachmentId}`).then((r) => r.data),
+  attachmentUrl: (id, taskId, attachmentId, download = false) =>
+    `/api/training-plans/${id}/tasks/${taskId}/attachments/${attachmentId}?download=${download}&access_token=${encodeURIComponent(
+      localStorage.getItem(TOKEN_KEY) || ''
+    )}`,
   extendDeadline: (id, taskId, body) =>
     http.put(`/training-plans/${id}/tasks/${taskId}/deadline`, body).then((r) => r.data),
   evaluate: (id, body) => http.post(`/training-plans/${id}/evaluation`, body).then((r) => r.data),

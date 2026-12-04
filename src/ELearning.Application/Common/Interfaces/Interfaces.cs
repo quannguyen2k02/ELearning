@@ -12,6 +12,7 @@ public interface IAppDbContext
     DbSet<TrainingPlan> TrainingPlans { get; }
     DbSet<TrainingTask> TrainingTasks { get; }
     DbSet<DeadlineChange> DeadlineChanges { get; }
+    DbSet<TaskAttachment> TaskAttachments { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

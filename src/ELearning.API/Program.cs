@@ -62,9 +62,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnMessageReceived = ctx =>
             {
                 var path = ctx.HttpContext.Request.Path;
-                if (path.StartsWithSegments("/api/documents")
-                    && path.Value!.EndsWith("/file", StringComparison.OrdinalIgnoreCase)
-                    && ctx.Request.Query.TryGetValue("access_token", out var token))
+                var isFileRequest =
+                    (path.StartsWithSegments("/api/documents")
+                        && path.Value!.EndsWith("/file", StringComparison.OrdinalIgnoreCase))
+                    || (path.StartsWithSegments("/api/training-plans")
+                        && path.Value!.Contains("/attachments/", StringComparison.OrdinalIgnoreCase));
+                if (isFileRequest && ctx.Request.Query.TryGetValue("access_token", out var token))
                 {
                     ctx.Token = token;
                 }

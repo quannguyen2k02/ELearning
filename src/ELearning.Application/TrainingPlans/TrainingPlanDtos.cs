@@ -14,7 +14,16 @@ public record TrainingTaskDto(
     bool IsCompleted,
     DateTime? CompletedAt,
     bool IsOverdue,
-    List<DeadlineChangeDto> DeadlineChanges);
+    List<DeadlineChangeDto> DeadlineChanges,
+    string? CompletionNote,
+    List<TaskAttachmentDto> Attachments);
+
+public record TaskAttachmentDto(int Id, string FileName, long FileSize, string ContentType, DateTime UploadedAt);
+
+public record NewAttachment(string FileName, long Length, Stream Content);
+
+/// <summary>Hoàn thành (hoặc bỏ hoàn thành) một kế hoạch nhỏ; ghi chú và tệp đều không bắt buộc.</summary>
+public record SetCompletionCommand(bool Completed, string? Note, IReadOnlyList<NewAttachment> Files);
 
 public record TrainingPlanSummaryDto(
     int Id,
@@ -77,11 +86,6 @@ public class CreateTrainingPlanRequest
     [Required, MinLength(1)] public List<CreateTaskRequest> Tasks { get; set; } = new();
 }
 
-public class SetCompletionRequest
-{
-    public bool Completed { get; set; }
-}
-
 public class ExtendDeadlineRequest
 {
     public DateTime NewDeadline { get; set; }
@@ -129,6 +133,9 @@ public static class TrainingPlanMapper
         p.Tasks.OrderBy(t => t.Id).Select(t => new TrainingTaskDto(
             t.Id, t.Title, t.Description, t.Deadline, t.IsCompleted, t.CompletedAt, t.IsOverdue(now),
             t.DeadlineChanges.OrderBy(c => c.ChangedAt)
-                .Select(c => new DeadlineChangeDto(c.OldDeadline, c.NewDeadline, c.ChangedAt, c.Reason)).ToList()
+                .Select(c => new DeadlineChangeDto(c.OldDeadline, c.NewDeadline, c.ChangedAt, c.Reason)).ToList(),
+            t.CompletionNote,
+            t.Attachments.OrderBy(a => a.Id)
+                .Select(a => new TaskAttachmentDto(a.Id, a.FileName, a.FileSize, a.ContentType, a.UploadedAt)).ToList()
         )).ToList());
 }

@@ -5,7 +5,9 @@ import { planApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { useNotificationStore } from '../stores/notifications'
-import { PLAN_STATUS, endOfDayIso, formatDate, formatDateTime, toDateStr, todayStr } from '../utils/format'
+import {
+  PLAN_STATUS, endOfDayIso, formatDate, formatDateTime, formatSize, toDateStr, todayStr
+} from '../utils/format'
 
 const props = defineProps({ id: String })
 const router = useRouter()
@@ -17,6 +19,7 @@ const error = ref('')
 const busy = ref(false)
 
 const isAssignee = computed(() => plan.value && plan.value.employeeId === auth.user.id)
+// Người giao (lưu ở mentorId) hoặc Admin được gia hạn / đánh giá / xóa
 const canManage = computed(() => plan.value && (auth.isAdmin || plan.value.mentorId === auth.user.id))
 const evaluated = computed(() => plan.value && ['Passed', 'Failed'].includes(plan.value.status))
 const percent = computed(() => {
@@ -32,24 +35,56 @@ onMounted(load)
 async function run(fn) {
   error.value = ''
   busy.value = true
-  try { plan.value = await fn(); notif.refresh() } catch (e) { error.value = errorMessage(e) } finally { busy.value = false }
+  try {
+    plan.value = await fn()
+    notif.refresh()
+    return true
+  } catch (e) {
+    error.value = errorMessage(e)
+    return false
+  } finally {
+    busy.value = false
+  }
 }
 
-const toggle = (task, ev) => {
-  const checked = ev.target.checked
-  return run(() => planApi.setCompletion(plan.value.id, task.id, checked)).then(() => {
-    // đồng bộ lại checkbox với dữ liệu server (phòng khi bị từ chối)
-    ev.target.checked = plan.value.tasks.find((t) => t.id === task.id).isCompleted
-  })
+// ---------- Hoàn thành kế hoạch nhỏ (ghi chú + tệp đính kèm, không bắt buộc) ----------
+const completing = ref(null) // id kế hoạch nhỏ đang mở form
+const complete = reactive({ note: '', files: [] })
+
+function openComplete(task) {
+  completing.value = task.id
+  complete.note = task.completionNote ?? ''
+  complete.files = []
+}
+function onFiles(e) { complete.files = Array.from(e.target.files) }
+
+async function submitComplete(task) {
+  const ok = await run(() =>
+    planApi.setCompletion(plan.value.id, task.id, { completed: true, note: complete.note, files: complete.files })
+  )
+  if (ok) completing.value = null
 }
 
-// ---------- Đặt lại deadline ----------
+// Bấm vào ô tích: chưa xong -> mở form hoàn thành; đã xong -> bỏ hoàn thành
+function onCheck(task) {
+  if (busy.value) return
+  if (!task.isCompleted) return openComplete(task)
+  if (confirm('Bỏ đánh dấu hoàn thành kế hoạch nhỏ này?'))
+    run(() => planApi.setCompletion(plan.value.id, task.id, { completed: false }))
+}
+
+function removeAttachment(task, att) {
+  if (!confirm(`Xóa tệp "${att.fileName}"?`)) return
+  run(() => planApi.removeAttachment(plan.value.id, task.id, att.id))
+}
+
+// ---------- Đặt lại deadline kế hoạch nhỏ ----------
 const extending = ref(null)
 const ext = reactive({ date: '', reason: '' })
 function openExtend(task) { extending.value = task.id; ext.date = ''; ext.reason = '' }
 async function confirmExtend(task) {
-  await run(() => planApi.extendDeadline(plan.value.id, task.id, { newDeadline: endOfDayIso(ext.date), reason: ext.reason || null }))
-  if (!error.value) extending.value = null
+  const ok = await run(() => planApi.extendDeadline(plan.value.id, task.id, { newDeadline: endOfDayIso(ext.date), reason: ext.reason || null }))
+  if (ok) extending.value = null
 }
 
 // ---------- Gia hạn deadline kế hoạch lớn ----------
@@ -57,8 +92,8 @@ const extendingPlan = ref(false)
 const planExt = reactive({ date: '', reason: '' })
 function openExtendPlan() { extendingPlan.value = true; planExt.date = ''; planExt.reason = '' }
 async function confirmExtendPlan() {
-  await run(() => planApi.extendPlanDeadline(plan.value.id, { newDeadline: endOfDayIso(planExt.date), reason: planExt.reason || null }))
-  if (!error.value) extendingPlan.value = false
+  const ok = await run(() => planApi.extendPlanDeadline(plan.value.id, { newDeadline: endOfDayIso(planExt.date), reason: planExt.reason || null }))
+  if (ok) extendingPlan.value = false
 }
 
 // ---------- Đánh giá ----------
@@ -70,7 +105,7 @@ function evaluate(passed) {
 
 async function remove() {
   if (!confirm('Xóa kế hoạch đào tạo này?')) return
-  try { await planApi.remove(plan.value.id); router.push('/plans') } catch (e) { error.value = errorMessage(e) }
+  try { await planApi.remove(plan.value.id); notif.refresh(); router.push('/plans') } catch (e) { error.value = errorMessage(e) }
 }
 </script>
 
@@ -94,7 +129,7 @@ async function remove() {
       <div class="grid-2" style="margin-top: 14px">
         <div><span class="muted">Nhân viên:</span> <strong>{{ plan.employeeName }}</strong> <span class="mono muted">{{ plan.employeeCode }}</span></div>
         <div><span class="muted">Bộ phận:</span> <strong>{{ plan.departmentName }}</strong></div>
-        <div><span class="muted">Mentor:</span> <strong>{{ plan.mentorName }}</strong></div>
+        <div><span class="muted">Người giao:</span> <strong>{{ plan.mentorName }}</strong></div>
         <div>
           <span class="muted">Deadline kế hoạch:</span> <strong>{{ formatDate(plan.deadline) }}</strong>
           <span v-if="plan.isOverdue" class="badge badge-red" style="margin-left: 4px">Quá hạn</span>
@@ -128,8 +163,8 @@ async function remove() {
           type="checkbox"
           :checked="t.isCompleted"
           :disabled="busy || !isAssignee || evaluated || (t.isOverdue && !t.isCompleted)"
-          :title="!isAssignee ? 'Chỉ nhân viên được giao mới đánh dấu được' : t.isOverdue ? 'Đã quá hạn - chờ mentor đặt lại deadline' : ''"
-          @change="toggle(t, $event)"
+          :title="!isAssignee ? 'Chỉ nhân viên được giao mới đánh dấu được' : t.isOverdue ? 'Đã quá hạn - chờ người giao đặt lại deadline' : ''"
+          @click.prevent="onCheck(t)"
         />
         <div class="task-body">
           <div class="task-title">{{ t.title }}</div>
@@ -146,6 +181,39 @@ async function remove() {
               Đổi deadline {{ formatDate(c.oldDeadline) }} → {{ formatDate(c.newDeadline) }} ({{ formatDateTime(c.changedAt) }})<span v-if="c.reason"> – {{ c.reason }}</span>
             </li>
           </ul>
+
+          <!-- Ghi chú + tệp đính kèm của nhân viên -->
+          <div v-if="t.completionNote" class="note-box">{{ t.completionNote }}</div>
+          <ul v-if="t.attachments.length" class="attachments">
+            <li v-for="a in t.attachments" :key="a.id">
+              📎
+              <a :href="planApi.attachmentUrl(plan.id, t.id, a.id)" target="_blank" rel="noopener">{{ a.fileName }}</a>
+              <span class="muted">({{ formatSize(a.fileSize) }})</span>
+              <button v-if="isAssignee && !evaluated" class="link-btn" title="Xóa tệp" @click="removeAttachment(t, a)">✕</button>
+            </li>
+          </ul>
+
+          <!-- Form hoàn thành (ghi chú / tệp không bắt buộc) -->
+          <form v-if="completing === t.id" class="complete-box" @submit.prevent="submitComplete(t)">
+            <div class="field">
+              <label>Ghi chú <span class="muted small">(không bắt buộc)</span></label>
+              <textarea v-model="complete.note" maxlength="2000" placeholder="Bạn đã làm gì, kết quả, khó khăn..." />
+            </div>
+            <div class="field">
+              <label>Đính kèm tệp <span class="muted small">(không bắt buộc, tối đa 5 tệp mỗi lần, mỗi tệp 50 MB)</span></label>
+              <input type="file" multiple @change="onFiles" />
+            </div>
+            <div class="actions">
+              <button class="btn btn-sm" :disabled="busy">{{ t.isCompleted ? 'Lưu' : 'Hoàn thành' }}</button>
+              <button type="button" class="btn-secondary btn-sm" @click="completing = null">Hủy</button>
+            </div>
+          </form>
+          <button
+            v-else-if="t.isCompleted && isAssignee && !evaluated"
+            class="btn-secondary btn-sm" style="margin-top: 8px" @click="openComplete(t)"
+          >
+            Sửa ghi chú / thêm tệp
+          </button>
 
           <div v-if="t.isOverdue && canManage && !evaluated">
             <button v-if="extending !== t.id" class="btn-secondary btn-sm" style="margin-top: 8px" @click="openExtend(t)">Đặt lại deadline</button>

@@ -9,7 +9,7 @@ const route = useRoute()
 const router = useRouter()
 const notif = useNotificationStore()
 
-const showShell = computed(() => !route.meta.public)
+const showShell = computed(() => !route.meta.public && !route.meta.bare)
 
 // Bật / tắt chấm đỏ theo trạng thái đăng nhập; cập nhật lại mỗi lần chuyển trang
 watch(() => auth.user, (u) => (u ? notif.start() : notif.stop()), { immediate: true })

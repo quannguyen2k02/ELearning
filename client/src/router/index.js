@@ -5,6 +5,8 @@ const routes = [
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
   { path: '/', redirect: '/documents' },
   { path: '/documents', name: 'documents', component: () => import('../views/DocumentsView.vue') },
+  // Trang xem trực tiếp csv / xlsx (mở ở tab mới, không có sidebar)
+  { path: '/view/:id', name: 'doc-view', component: () => import('../views/DocViewView.vue'), props: true, meta: { bare: true } },
   {
     path: '/employees',
     name: 'employees',
@@ -22,7 +24,7 @@ const routes = [
     path: '/plans/new',
     name: 'plan-new',
     component: () => import('../views/PlanCreateView.vue'),
-    meta: { roles: ['Mentor', 'Admin'] }
+    meta: { roles: ['Admin', 'Manager', 'Mentor'] }
   },
   { path: '/plans/:id', name: 'plan-detail', component: () => import('../views/PlanDetailView.vue'), props: true },
   { path: '/:pathMatch(.*)*', redirect: '/' }

@@ -52,8 +52,8 @@ function resetFilter() {
 const percent = (p) => (p.totalTasks ? Math.round((p.completedTasks * 100) / p.totalTasks) : 0)
 const scopeText = {
   Admin: 'Tất cả kế hoạch',
-  Manager: 'Kế hoạch của bộ phận bạn',
-  Mentor: 'Kế hoạch do bạn đề ra',
+  Manager: 'Mọi kế hoạch của bộ phận bạn',
+  Mentor: 'Kế hoạch bạn giao và được giao cho bạn',
   IDL: 'Kế hoạch được giao cho bạn'
 }
 </script>
@@ -93,7 +93,7 @@ const scopeText = {
       <table>
         <thead>
           <tr>
-            <th>Kế hoạch</th><th>Nhân viên</th><th>Bộ phận</th><th>Mentor</th><th>Deadline</th>
+            <th>Kế hoạch</th><th>Nhân viên</th><th>Bộ phận</th><th>Người giao</th><th>Deadline</th>
             <th style="width: 190px">Tiến độ</th><th>Trạng thái</th><th>Ngày giao</th>
           </tr>
         </thead>
