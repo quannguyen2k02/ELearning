@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.vs/
+**/uploads/
+client/
+.git/
+.gitignore
+*.md
+docker-compose*.yml
+.env
