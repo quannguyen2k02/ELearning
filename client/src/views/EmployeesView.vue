@@ -28,7 +28,10 @@ async function load() {
 let timer
 watch(() => filter.keyword, () => { clearTimeout(timer); timer = setTimeout(() => { filter.page = 1; load() }, 300) })
 watch(() => [filter.departmentId, filter.role], () => { filter.page = 1; load() })
-onMounted(async () => { departments.value = await departmentApi.list(); load() })
+onMounted(async () => {
+  if (auth.canViewDepartments) departments.value = await departmentApi.list() // chỉ Admin
+  load()
+})
 
 const totalPages = () => Math.max(1, Math.ceil(result.value.total / result.value.pageSize))
 function go(p) { filter.page = p; load() }
@@ -95,7 +98,8 @@ async function resetPassword(e) {
   <div class="card">
     <div class="toolbar">
       <input v-model="filter.keyword" placeholder="Tìm theo tên hoặc mã nhân viên" style="min-width: 280px; flex: 1" />
-      <select v-model="filter.departmentId">
+      <span v-if="!auth.isAdmin" class="badge badge-blue">Bộ phận: {{ auth.user.departmentName }}</span>
+      <select v-if="auth.isAdmin" v-model="filter.departmentId">
         <option value="">Tất cả bộ phận</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>

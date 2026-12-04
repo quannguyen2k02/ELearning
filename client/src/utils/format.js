@@ -49,6 +49,12 @@ export function formatSize(bytes) {
   return `${n.toFixed(i === 0 ? 0 : 1)} ${units[i]}`
 }
 
+/** <input type="date"> (yyyy-MM-dd) -> ISO UTC của 00:00:00 đầu ngày theo giờ máy người dùng. */
+export function startOfDayIso(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  return new Date(y, m - 1, d, 0, 0, 0).toISOString()
+}
+
 /** <input type="date"> (yyyy-MM-dd) -> ISO UTC của 23:59:59 cuối ngày theo giờ máy người dùng. */
 export function endOfDayIso(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number)

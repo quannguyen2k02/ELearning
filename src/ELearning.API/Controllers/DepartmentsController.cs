@@ -7,7 +7,7 @@ namespace ELearning.API.Controllers;
 
 [ApiController]
 [Route("api/departments")]
-[Authorize]
+[Authorize(Roles = AppRoles.Admin)]
 public class DepartmentsController : ControllerBase
 {
     private readonly IDepartmentService _service;

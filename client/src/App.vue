@@ -24,7 +24,7 @@ function logout() {
       <nav>
         <router-link to="/documents">Tài liệu</router-link>
         <router-link v-if="auth.canViewEmployees" to="/employees">Hồ sơ nhân viên</router-link>
-        <router-link to="/departments">Bộ phận</router-link>
+        <router-link v-if="auth.canViewDepartments" to="/departments">Bộ phận</router-link>
         <router-link to="/plans">Kế hoạch đào tạo</router-link>
       </nav>
       <div v-if="auth.user" class="user">

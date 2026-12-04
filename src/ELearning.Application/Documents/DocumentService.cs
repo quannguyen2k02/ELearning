@@ -3,6 +3,7 @@ using ELearning.Application.Common.Interfaces;
 using ELearning.Application.Common.Models;
 using ELearning.Domain.Common;
 using ELearning.Domain.Entities;
+using ELearning.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace ELearning.Application.Documents;
@@ -29,20 +30,28 @@ public class DocumentService : IDocumentService
         _user = user;
     }
 
+    // Admin thấy mọi bộ phận; còn lại chỉ thấy tài liệu của bộ phận mình.
+    private IQueryable<Document> Visible(IQueryable<Document> q)
+    {
+        if (_user.Role == Role.Admin) return q;
+        var dept = _user.DepartmentId;
+        return q.Where(d => d.DepartmentId == dept);
+    }
+
     public async Task<PagedResult<DocumentDto>> SearchAsync(DocumentQuery q, CancellationToken ct)
     {
         var page = Math.Max(1, q.Page);
         var pageSize = Math.Clamp(q.PageSize, 1, 100);
 
-        var query = _db.Documents.AsNoTracking()
-            .Include(d => d.Department).Include(d => d.UploadedBy).AsQueryable();
+        var query = Visible(_db.Documents.AsNoTracking()
+            .Include(d => d.Department).Include(d => d.UploadedBy));
 
         if (!string.IsNullOrWhiteSpace(q.Keyword))
         {
             var pattern = $"%{q.Keyword.Trim()}%";
             query = query.Where(d => EF.Functions.Like(d.Name, pattern) || EF.Functions.Like(d.Code, pattern));
         }
-        if (q.DepartmentId.HasValue) query = query.Where(d => d.DepartmentId == q.DepartmentId);
+        if (_user.Role == Role.Admin && q.DepartmentId.HasValue) query = query.Where(d => d.DepartmentId == q.DepartmentId);
         if (q.Kind.HasValue) query = query.Where(d => d.Kind == q.Kind);
 
         var total = await query.CountAsync(ct);
@@ -55,8 +64,8 @@ public class DocumentService : IDocumentService
 
     public async Task<DocumentDto> GetAsync(int id, CancellationToken ct)
     {
-        var d = await _db.Documents.AsNoTracking()
-            .Include(x => x.Department).Include(x => x.UploadedBy)
+        var d = await Visible(_db.Documents.AsNoTracking()
+                .Include(x => x.Department).Include(x => x.UploadedBy))
             .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new NotFoundException("Không tìm thấy tài liệu.");
         return DocumentMapper.ToDto(d);
@@ -71,6 +80,9 @@ public class DocumentService : IDocumentService
         if (!FileTypes.TryGet(extension, out var kind, out var contentType))
             throw new DomainException(
                 $"Định dạng '{extension}' không được hỗ trợ. Cho phép: {string.Join(", ", FileTypes.AllowedExtensions)}");
+
+        if (_user.Role != Role.Admin && cmd.DepartmentId != _user.DepartmentId)
+            throw new ForbiddenException("Bạn chỉ được đẩy tài liệu cho bộ phận của mình.");
 
         if (!await _db.Departments.AnyAsync(d => d.Id == cmd.DepartmentId, ct))
             throw new DomainException("Bộ phận không tồn tại.");
@@ -117,14 +129,14 @@ public class DocumentService : IDocumentService
 
     public async Task<DocumentFile> OpenFileAsync(int id, CancellationToken ct)
     {
-        var doc = await _db.Documents.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, ct)
+        var doc = await Visible(_db.Documents.AsNoTracking()).FirstOrDefaultAsync(d => d.Id == id, ct)
             ?? throw new NotFoundException("Không tìm thấy tài liệu.");
         return new DocumentFile(_storage.Open(doc.StoredFileName), doc.ContentType, doc.FileName);
     }
 
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
-        var doc = await _db.Documents.FirstOrDefaultAsync(d => d.Id == id, ct)
+        var doc = await Visible(_db.Documents).FirstOrDefaultAsync(d => d.Id == id, ct)
             ?? throw new NotFoundException("Không tìm thấy tài liệu.");
 
         _db.Documents.Remove(doc);

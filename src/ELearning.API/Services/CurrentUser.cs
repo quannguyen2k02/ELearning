@@ -16,5 +16,7 @@ public class CurrentUser : ICurrentUser
 
     public int Id => int.TryParse(Principal?.FindFirstValue(JwtClaims.Id), out var id) ? id : 0;
 
+    public int DepartmentId => int.TryParse(Principal?.FindFirstValue(JwtClaims.DepartmentId), out var d) ? d : 0;
+
     public Role Role => Enum.TryParse<Role>(Principal?.FindFirstValue(JwtClaims.Role), out var r) ? r : Role.IDL;
 }

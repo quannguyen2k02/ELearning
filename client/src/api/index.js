@@ -39,6 +39,7 @@ export const documentApi = {
 
 export const planApi = {
   list: (params) => http.get('/training-plans', { params }).then((r) => r.data),
+  assignees: () => http.get('/training-plans/assignees').then((r) => r.data),
   get: (id) => http.get(`/training-plans/${id}`).then((r) => r.data),
   create: (body) => http.post('/training-plans', body).then((r) => r.data),
   setCompletion: (id, taskId, completed) =>

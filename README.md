@@ -75,19 +75,25 @@ docker compose up -d --build
 3. Kế hoạch nhỏ **quá hạn** thì nhân viên không đánh dấu được nữa; mentor **đặt lại D.D mới** (lưu lịch sử đổi hạn, kèm lý do).
 4. Khi mọi kế hoạch nhỏ hoàn thành, kế hoạch chuyển sang *Chờ đánh giá*; mentor đánh giá **Pass / Fail** (kèm nhận xét). Sau đó khóa, không sửa được.
 
-## Phân quyền
+## Phân quyền (theo bộ phận)
 
 | Chức năng | Admin | Manager | Mentor | IDL |
 |---|:-:|:-:|:-:|:-:|
-| Xem / tìm / tải tài liệu | ✔ | ✔ | ✔ | ✔ |
-| Thêm / xóa tài liệu | ✔ | ✔ | | |
-| Xem hồ sơ nhân viên | ✔ | ✔ | ✔ | |
-| Sửa hồ sơ nhân viên, bộ phận | ✔ | | | |
-| Giao kế hoạch, đặt lại D.D, đánh giá | ✔ (kế hoạch bất kỳ) | | ✔ (kế hoạch mình giao) | |
-| Xem kế hoạch đào tạo | tất cả | tất cả | của mình giao + được giao | được giao |
+| Xem / tìm / tải tài liệu | mọi bộ phận | chỉ bộ phận mình | chỉ bộ phận mình | chỉ bộ phận mình |
+| Thêm / xóa tài liệu | mọi bộ phận | chỉ bộ phận mình | | |
+| Xem hồ sơ nhân viên | tất cả | chỉ bộ phận mình | | |
+| Sửa hồ sơ nhân viên | ✔ | | | |
+| Xem / quản lý bộ phận | ✔ | | | |
+| Xem kế hoạch đào tạo | tất cả | mọi kế hoạch của bộ phận mình | chỉ kế hoạch mình đề ra | chỉ kế hoạch được giao |
+| Giao kế hoạch | cho bất kỳ nhân viên | | cho nhân viên cùng bộ phận | |
+| Đặt lại D.D, đánh giá Pass/Fail | ✔ | | kế hoạch mình đề ra | |
 | Đánh dấu hoàn thành kế hoạch nhỏ | chỉ người được giao | | | |
 
-Các giả định mình đã chọn (dễ đổi trong `*Controller.cs` / `TrainingPlanService.Visible`): mọi người đăng nhập xem được tài liệu của mọi bộ phận; IDL là nhân viên thực hiện đào tạo.
+Danh sách kế hoạch có phân trang (10 dòng/trang), lọc theo trạng thái và khoảng **ngày giao**; riêng Admin có thêm lọc theo **bộ phận**.
+
+Bộ phận của người dùng được lưu trong JWT khi đăng nhập, nên nếu Admin chuyển nhân viên sang bộ phận khác thì người đó cần đăng nhập lại để quyền mới có hiệu lực.
+
+Giả định: bộ phận của một kế hoạch là bộ phận của **nhân viên được giao**. Quy tắc nằm ở `DocumentService.Visible`, `EmployeeService.ListAsync`, `TrainingPlanService.Visible`.
 
 ## API chính
 
@@ -97,9 +103,11 @@ GET    /api/documents?keyword=&departmentId=&kind=&page=
 POST   /api/documents          (multipart: Title, Description, DepartmentId, File)
 GET    /api/documents/{id}/file?download=true|false
 DELETE /api/documents/{id}
-GET/POST/PUT/DELETE /api/departments
+GET/POST/PUT/DELETE /api/departments            (chỉ Admin)
 GET/POST/PUT /api/employees   PUT /api/employees/{id}/active   POST /api/employees/{id}/reset-password
-GET    /api/training-plans    GET /api/training-plans/{id}    POST /api/training-plans
+GET    /api/training-plans?status=&departmentId=&from=&to=&page=&pageSize=   (trả về dạng phân trang)
+GET    /api/training-plans/assignees   (Mentor: nhân viên cùng bộ phận; Admin: tất cả)
+GET    /api/training-plans/{id}    POST /api/training-plans
 PUT    /api/training-plans/{id}/tasks/{taskId}/completion   { completed }
 PUT    /api/training-plans/{id}/tasks/{taskId}/deadline     { newDeadline, reason }
 POST   /api/training-plans/{id}/evaluation                  { passed, comment }

@@ -1,5 +1,6 @@
 using ELearning.Application.Common.Exceptions;
 using ELearning.Application.Common.Interfaces;
+using ELearning.Application.Common.Models;
 using ELearning.Domain.Common;
 using ELearning.Domain.Entities;
 using ELearning.Domain.Enums;
@@ -9,7 +10,8 @@ namespace ELearning.Application.TrainingPlans;
 
 public interface ITrainingPlanService
 {
-    Task<List<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery query, CancellationToken ct);
+    Task<PagedResult<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery query, CancellationToken ct);
+    Task<List<AssigneeDto>> ListAssigneesAsync(CancellationToken ct);
     Task<TrainingPlanDetailDto> GetAsync(int id, CancellationToken ct);
     Task<TrainingPlanDetailDto> CreateAsync(CreateTrainingPlanRequest request, CancellationToken ct);
     Task<TrainingPlanDetailDto> SetTaskCompletionAsync(int planId, int taskId, bool completed, CancellationToken ct);
@@ -29,33 +31,83 @@ public class TrainingPlanService : ITrainingPlanService
         _user = user;
     }
 
-    // Admin & Manager thấy tất cả; Mentor thấy kế hoạch mình giao (và được giao); IDL chỉ thấy kế hoạch của mình.
+    // Quyền xem:
+    //  - Admin: tất cả
+    //  - Manager: mọi kế hoạch của nhân viên thuộc bộ phận mình
+    //  - Mentor: chỉ kế hoạch do mình đề ra
+    //  - IDL: chỉ kế hoạch được giao cho mình
     private IQueryable<TrainingPlan> Visible(IQueryable<TrainingPlan> q)
     {
         var me = _user.Id;
+        var dept = _user.DepartmentId;
         return _user.Role switch
         {
-            Role.Admin or Role.Manager => q,
-            Role.Mentor => q.Where(p => p.MentorId == me || p.EmployeeId == me),
+            Role.Admin => q,
+            Role.Manager => q.Where(p => p.Employee.DepartmentId == dept),
+            Role.Mentor => q.Where(p => p.MentorId == me),
             _ => q.Where(p => p.EmployeeId == me)
         };
     }
 
-    private IQueryable<TrainingPlan> WithDetails(IQueryable<TrainingPlan> q) =>
-        q.Include(p => p.Employee).Include(p => p.Mentor)
+    private static IQueryable<TrainingPlan> WithDetails(IQueryable<TrainingPlan> q) =>
+        q.Include(p => p.Employee).ThenInclude(e => e.Department)
+         .Include(p => p.Mentor)
          .Include(p => p.Tasks).ThenInclude(t => t.DeadlineChanges);
 
-    public async Task<List<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery q, CancellationToken ct)
+    public async Task<PagedResult<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery q, CancellationToken ct)
     {
-        var query = Visible(_db.TrainingPlans.AsNoTracking()
-            .Include(p => p.Employee).Include(p => p.Mentor).Include(p => p.Tasks));
+        var page = Math.Max(1, q.Page);
+        var pageSize = Math.Clamp(q.PageSize, 1, 100);
+
+        var query = Visible(_db.TrainingPlans.AsNoTracking());
 
         if (q.Status.HasValue) query = query.Where(p => p.Status == q.Status);
         if (q.EmployeeId.HasValue) query = query.Where(p => p.EmployeeId == q.EmployeeId);
 
-        var plans = await query.OrderByDescending(p => p.CreatedAt).ToListAsync(ct);
+        if (_user.Role == Role.Admin && q.DepartmentId.HasValue)
+        {
+            var dep = q.DepartmentId.Value;
+            query = query.Where(p => p.Employee.DepartmentId == dep);
+        }
+        if (q.From.HasValue)
+        {
+            var from = q.From.Value.ToUniversalTime();
+            query = query.Where(p => p.CreatedAt >= from);
+        }
+        if (q.To.HasValue)
+        {
+            var to = q.To.Value.ToUniversalTime();
+            query = query.Where(p => p.CreatedAt <= to);
+        }
+
+        var total = await query.CountAsync(ct);
+        var plans = await query
+            .Include(p => p.Employee).ThenInclude(e => e.Department)
+            .Include(p => p.Mentor)
+            .Include(p => p.Tasks)
+            .OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .ToListAsync(ct);
+
         var now = DateTime.UtcNow;
-        return plans.Select(p => TrainingPlanMapper.ToSummary(p, now)).ToList();
+        return new PagedResult<TrainingPlanSummaryDto>(
+            plans.Select(p => TrainingPlanMapper.ToSummary(p, now)).ToList(), total, page, pageSize);
+    }
+
+    public async Task<List<AssigneeDto>> ListAssigneesAsync(CancellationToken ct)
+    {
+        var me = _user.Id;
+        var query = _db.Employees.AsNoTracking().Include(e => e.Department)
+            .Where(e => e.IsActive && e.Id != me);
+
+        if (_user.Role != Role.Admin)
+        {
+            var dept = _user.DepartmentId;
+            query = query.Where(e => e.DepartmentId == dept); // Mentor chỉ giao cho nhân viên cùng bộ phận
+        }
+
+        var items = await query.OrderBy(e => e.EmployeeCode).ToListAsync(ct);
+        return items.Select(e => new AssigneeDto(e.Id, e.EmployeeCode, e.FullName, e.Role, e.Department.Name)).ToList();
     }
 
     public async Task<TrainingPlanDetailDto> GetAsync(int id, CancellationToken ct)
@@ -73,6 +125,9 @@ public class TrainingPlanService : ITrainingPlanService
 
         var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == r.EmployeeId && e.IsActive, ct)
             ?? throw new NotFoundException("Không tìm thấy nhân viên (hoặc nhân viên đã bị vô hiệu hóa).");
+
+        if (_user.Role != Role.Admin && employee.DepartmentId != _user.DepartmentId)
+            throw new ForbiddenException("Bạn chỉ được giao kế hoạch cho nhân viên cùng bộ phận.");
 
         var now = DateTime.UtcNow;
         var plan = new TrainingPlan(r.Title.Trim(), r.Description, employee.Id, _user.Id, now);

@@ -15,6 +15,7 @@ public static class JwtClaims
     public const string Name = "name";
     public const string Role = "role";
     public const string EmployeeCode = "employee_code";
+    public const string DepartmentId = "department_id";
 }
 
 public class JwtSettings
@@ -37,7 +38,8 @@ public class JwtTokenService : ITokenService
             new Claim(JwtClaims.Id, employee.Id.ToString()),
             new Claim(JwtClaims.Name, employee.FullName),
             new Claim(JwtClaims.Role, employee.Role.ToString()),
-            new Claim(JwtClaims.EmployeeCode, employee.EmployeeCode)
+            new Claim(JwtClaims.EmployeeCode, employee.EmployeeCode),
+            new Claim(JwtClaims.DepartmentId, employee.DepartmentId.ToString())
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));

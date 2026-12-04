@@ -19,6 +19,7 @@ public interface IAppDbContext
 public interface ICurrentUser
 {
     int Id { get; }
+    int DepartmentId { get; }
     Role Role { get; }
     bool IsAuthenticated { get; }
 }

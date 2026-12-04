@@ -1,3 +1,4 @@
+using ELearning.Application.Common.Models;
 using ELearning.Application.TrainingPlans;
 using ELearning.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
@@ -14,8 +15,13 @@ public class TrainingPlansController : ControllerBase
     public TrainingPlansController(ITrainingPlanService service) => _service = service;
 
     [HttpGet]
-    public async Task<ActionResult<List<TrainingPlanSummaryDto>>> List([FromQuery] TrainingPlanQuery query, CancellationToken ct) =>
+    public async Task<ActionResult<PagedResult<TrainingPlanSummaryDto>>> List([FromQuery] TrainingPlanQuery query, CancellationToken ct) =>
         Ok(await _service.ListAsync(query, ct));
+
+    /// <summary>Danh sách nhân viên có thể giao kế hoạch (Mentor: cùng bộ phận; Admin: tất cả).</summary>
+    [HttpGet("assignees"), Authorize(Roles = $"{AppRoles.Mentor},{AppRoles.Admin}")]
+    public async Task<ActionResult<List<AssigneeDto>>> Assignees(CancellationToken ct) =>
+        Ok(await _service.ListAssigneesAsync(ct));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<TrainingPlanDetailDto>> Get(int id, CancellationToken ct) =>

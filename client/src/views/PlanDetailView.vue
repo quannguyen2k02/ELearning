@@ -82,6 +82,7 @@ async function remove() {
       </div>
       <div class="grid-2" style="margin-top: 14px">
         <div><span class="muted">Nhân viên:</span> <strong>{{ plan.employeeName }}</strong> <span class="mono muted">{{ plan.employeeCode }}</span></div>
+        <div><span class="muted">Bộ phận:</span> <strong>{{ plan.departmentName }}</strong></div>
         <div><span class="muted">Mentor:</span> <strong>{{ plan.mentorName }}</strong></div>
         <div><span class="muted">Ngày giao:</span> {{ formatDate(plan.createdAt) }}</div>
         <div v-if="plan.evaluatedAt"><span class="muted">Ngày đánh giá:</span> {{ formatDate(plan.evaluatedAt) }}</div>

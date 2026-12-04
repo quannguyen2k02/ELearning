@@ -9,9 +9,14 @@ const routes = [
     path: '/employees',
     name: 'employees',
     component: () => import('../views/EmployeesView.vue'),
-    meta: { roles: ['Admin', 'Manager', 'Mentor'] }
+    meta: { roles: ['Admin', 'Manager'] }
   },
-  { path: '/departments', name: 'departments', component: () => import('../views/DepartmentsView.vue') },
+  {
+    path: '/departments',
+    name: 'departments',
+    component: () => import('../views/DepartmentsView.vue'),
+    meta: { roles: ['Admin'] }
+  },
   { path: '/plans', name: 'plans', component: () => import('../views/PlansView.vue') },
   {
     path: '/plans/new',
