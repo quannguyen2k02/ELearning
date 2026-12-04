@@ -35,7 +35,7 @@ public static class FileTypes
             [".jpeg"] = (DocumentKind.Image, "image/jpeg"),
             [".gif"] = (DocumentKind.Image, "image/gif"),
 
-            [".txt"] = (DocumentKind.Text, "text/plain"),
+            [".txt"] = (DocumentKind.Text, "text/plain; charset=utf-8"),
             [".zip"] = (DocumentKind.Archive, "application/zip"),
         };
 

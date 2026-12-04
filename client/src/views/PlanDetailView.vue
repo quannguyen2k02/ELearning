@@ -4,11 +4,13 @@ import { useRouter } from 'vue-router'
 import { planApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
-import { PLAN_STATUS, endOfDayIso, formatDate, formatDateTime, todayStr } from '../utils/format'
+import { useNotificationStore } from '../stores/notifications'
+import { PLAN_STATUS, endOfDayIso, formatDate, formatDateTime, toDateStr, todayStr } from '../utils/format'
 
 const props = defineProps({ id: String })
 const router = useRouter()
 const auth = useAuthStore()
+const notif = useNotificationStore()
 
 const plan = ref(null)
 const error = ref('')
@@ -30,7 +32,7 @@ onMounted(load)
 async function run(fn) {
   error.value = ''
   busy.value = true
-  try { plan.value = await fn() } catch (e) { error.value = errorMessage(e) } finally { busy.value = false }
+  try { plan.value = await fn(); notif.refresh() } catch (e) { error.value = errorMessage(e) } finally { busy.value = false }
 }
 
 const toggle = (task, ev) => {
@@ -48,6 +50,15 @@ function openExtend(task) { extending.value = task.id; ext.date = ''; ext.reason
 async function confirmExtend(task) {
   await run(() => planApi.extendDeadline(plan.value.id, task.id, { newDeadline: endOfDayIso(ext.date), reason: ext.reason || null }))
   if (!error.value) extending.value = null
+}
+
+// ---------- Gia hạn deadline kế hoạch lớn ----------
+const extendingPlan = ref(false)
+const planExt = reactive({ date: '', reason: '' })
+function openExtendPlan() { extendingPlan.value = true; planExt.date = ''; planExt.reason = '' }
+async function confirmExtendPlan() {
+  await run(() => planApi.extendPlanDeadline(plan.value.id, { newDeadline: endOfDayIso(planExt.date), reason: planExt.reason || null }))
+  if (!error.value) extendingPlan.value = false
 }
 
 // ---------- Đánh giá ----------
@@ -84,11 +95,30 @@ async function remove() {
         <div><span class="muted">Nhân viên:</span> <strong>{{ plan.employeeName }}</strong> <span class="mono muted">{{ plan.employeeCode }}</span></div>
         <div><span class="muted">Bộ phận:</span> <strong>{{ plan.departmentName }}</strong></div>
         <div><span class="muted">Mentor:</span> <strong>{{ plan.mentorName }}</strong></div>
+        <div>
+          <span class="muted">Deadline kế hoạch:</span> <strong>{{ formatDate(plan.deadline) }}</strong>
+          <span v-if="plan.isOverdue" class="badge badge-red" style="margin-left: 4px">Quá hạn</span>
+        </div>
         <div><span class="muted">Ngày giao:</span> {{ formatDate(plan.createdAt) }}</div>
         <div v-if="plan.evaluatedAt"><span class="muted">Ngày đánh giá:</span> {{ formatDate(plan.evaluatedAt) }}</div>
       </div>
       <div class="progress" style="margin-top: 14px"><div :style="{ width: percent + '%' }" /></div>
       <div class="small muted" style="margin-top: 4px">{{ percent }}% hoàn thành</div>
+
+      <ul v-if="plan.deadlineChanges.length" class="history">
+        <li v-for="(c, i) in plan.deadlineChanges" :key="i">
+          Gia hạn kế hoạch {{ formatDate(c.oldDeadline) }} → {{ formatDate(c.newDeadline) }} ({{ formatDateTime(c.changedAt) }})<span v-if="c.reason"> – {{ c.reason }}</span>
+        </li>
+      </ul>
+      <div v-if="canManage && !evaluated" style="margin-top: 10px">
+        <button v-if="!extendingPlan" class="btn-secondary btn-sm" @click="openExtendPlan">Gia hạn deadline kế hoạch</button>
+        <form v-else class="extend-box" @submit.prevent="confirmExtendPlan">
+          <input v-model="planExt.date" type="date" :min="todayStr()" required />
+          <input v-model="planExt.reason" placeholder="Lý do (tùy chọn)" style="flex: 1; min-width: 160px" />
+          <button class="btn btn-sm" :disabled="busy">Lưu</button>
+          <button type="button" class="btn-secondary btn-sm" @click="extendingPlan = false">Hủy</button>
+        </form>
+      </div>
     </div>
 
     <div class="card">
@@ -120,7 +150,8 @@ async function remove() {
           <div v-if="t.isOverdue && canManage && !evaluated">
             <button v-if="extending !== t.id" class="btn-secondary btn-sm" style="margin-top: 8px" @click="openExtend(t)">Đặt lại deadline</button>
             <form v-else class="extend-box" @submit.prevent="confirmExtend(t)">
-              <input v-model="ext.date" type="date" :min="todayStr()" required />
+              <input v-model="ext.date" type="date" :min="todayStr()" :max="toDateStr(plan.deadline)" required
+                     title="Không vượt quá deadline của kế hoạch" />
               <input v-model="ext.reason" placeholder="Lý do (tùy chọn)" style="flex: 1; min-width: 160px" />
               <button class="btn btn-sm" :disabled="busy">Lưu</button>
               <button type="button" class="btn-secondary btn-sm" @click="extending = null">Hủy</button>

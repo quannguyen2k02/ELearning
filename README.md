@@ -62,6 +62,7 @@ docker compose up -d --build
 ## Quy tắc nghiệp vụ đã cài
 
 **Tài liệu**
+- Bấm tên tài liệu hoặc nút **Xem** để mở trực tiếp ở **tab mới** (PDF, video, âm thanh, ảnh, txt). Word / Excel / PowerPoint trình duyệt không hiển thị được nên chỉ tải về.
 - Manager / Admin đẩy tài liệu (PDF, video, Excel, Word, PowerPoint, ảnh, âm thanh, txt, zip...). Chỉ nhận đuôi file trong allowlist (`Application/Common/Models/FileTypes.cs`).
 - Mỗi lần đẩy lên sinh **mã mới** `DOC-000001...`; **tên hiển thị = tên nhập + ngày đẩy lên** (VD `Quy trình an toàn - 2026-12-03`) nên không trùng với bản cũ.
 - Tìm theo **tên hoặc mã**, lọc theo bộ phận và loại file. Một bộ phận có nhiều tài liệu.
@@ -73,7 +74,9 @@ docker compose up -d --build
 1. Mentor giao cho nhân viên một kế hoạch gồm nhiều **kế hoạch nhỏ**, mỗi cái có **D.D (deadline)**.
 2. Nhân viên được giao tự đánh dấu từng kế hoạch nhỏ hoàn thành / chưa.
 3. Kế hoạch nhỏ **quá hạn** thì nhân viên không đánh dấu được nữa; mentor **đặt lại D.D mới** (lưu lịch sử đổi hạn, kèm lý do).
-4. Khi mọi kế hoạch nhỏ hoàn thành, kế hoạch chuyển sang *Chờ đánh giá*; mentor đánh giá **Pass / Fail** (kèm nhận xét). Sau đó khóa, không sửa được.
+4. Kế hoạch lớn cũng có **D.D riêng**; D.D của mọi kế hoạch nhỏ không được vượt quá D.D của kế hoạch lớn. Mentor có thể **gia hạn** D.D kế hoạch lớn (lùi ra xa hơn, trước khi đánh giá). Muốn gia hạn kế hoạch nhỏ vượt mốc cũ thì gia hạn kế hoạch lớn trước. Mọi lần gia hạn đều lưu lịch sử.
+5. **Chấm đỏ** ở menu "Kế hoạch đào tạo" hiện với nhân viên được giao khi còn kế hoạch chưa hoàn thành hoặc có việc quá hạn (tự cập nhật mỗi 60 giây và mỗi lần chuyển trang; rê chuột để xem nội dung).
+6. Khi mọi kế hoạch nhỏ hoàn thành, kế hoạch chuyển sang *Chờ đánh giá*; mentor đánh giá **Pass / Fail** (kèm nhận xét). Sau đó khóa, không sửa được.
 
 ## Phân quyền (theo bộ phận)
 
@@ -106,6 +109,8 @@ DELETE /api/documents/{id}
 GET/POST/PUT/DELETE /api/departments            (chỉ Admin)
 GET/POST/PUT /api/employees   PUT /api/employees/{id}/active   POST /api/employees/{id}/reset-password
 GET    /api/training-plans?status=&departmentId=&from=&to=&page=&pageSize=   (trả về dạng phân trang)
+GET    /api/training-plans/notifications   (số kế hoạch chưa xong / quá hạn của tôi, cho chấm đỏ)
+PUT    /api/training-plans/{id}/deadline                    { newDeadline, reason }   (gia hạn kế hoạch lớn)
 GET    /api/training-plans/assignees   (Mentor: nhân viên cùng bộ phận; Admin: tất cả)
 GET    /api/training-plans/{id}    POST /api/training-plans
 PUT    /api/training-plans/{id}/tasks/{taskId}/completion   { completed }
@@ -121,6 +126,8 @@ OpenAPI JSON (môi trường Development): `/openapi/v1.json`.
 - Tạo migration (Visual Studio – Package Manager Console): đặt **ELearning.API** làm Startup Project, chọn **Default project = ELearning.Infrastructure**, rồi chạy `Add-Migration Init`. Hoặc dùng CLI từ thư mục gốc:
   `dotnet ef migrations add Init --project src/ELearning.Infrastructure --startup-project src/ELearning.API`
   Nếu đã chạy API trước đó (bảng tạo bằng EnsureCreated), hãy xóa database `elearning` rồi chạy lại để migration tạo bảng từ đầu.
+- **Cập nhật schema (thêm D.D cho kế hoạch lớn):** bảng `TrainingPlans` có thêm cột `Deadline` và bảng mới `PlanDeadlineChanges`. Tạo migration mới: `Add-Migration AddPlanDeadline` (Default project = ELearning.Infrastructure, Startup = ELearning.API). Với dữ liệu kế hoạch đã có, gán D.D = hạn xa nhất của các kế hoạch nhỏ:
+  `UPDATE TrainingPlans p SET Deadline = (SELECT MAX(t.Deadline) FROM TrainingTasks t WHERE t.PlanId = p.Id) WHERE p.Deadline < '2000-01-01';`
 - `Database:ServerVersion` trong `appsettings.json` phải khớp loại MySQL bạn dùng (vd `8.0.36-mysql`, `10.11.0-mariadb`).
 - File lưu trên đĩa (`uploads/`). Muốn dùng S3 / Azure Blob: viết lớp mới implement `IFileStorage`.
 - Thẻ `<video>` / link tải không gửi được header `Authorization`, nên endpoint `/api/documents/{id}/file` nhận token qua `?access_token=`. Token nằm trong URL có thể bị lưu vào log; nếu cần chặt hơn, đổi sang cấp URL tải có hạn ngắn.

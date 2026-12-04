@@ -50,14 +50,9 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.total / result.value
 function go(p) { filter.page = p; load() }
 
 // ---------- Xem / tải ----------
-const viewing = ref(null)
-
-function open(doc) {
-  if (doc.kind === 'Pdf') window.open(documentApi.fileUrl(doc.id), '_blank')
-  else if (['Video', 'Audio', 'Image'].includes(doc.kind)) viewing.value = doc
-  else window.open(documentApi.fileUrl(doc.id, true), '_blank')
-}
-const canPreview = (doc) => ['Pdf', 'Video', 'Audio', 'Image'].includes(doc.kind)
+// Trình duyệt xem trực tiếp được PDF, video, âm thanh, ảnh, txt -> mở ở tab mới.
+// Word / Excel / PowerPoint trình duyệt không hiển thị được nên chỉ có nút Tải về.
+const canPreview = (doc) => ['Pdf', 'Video', 'Audio', 'Image', 'Text'].includes(doc.kind)
 
 // ---------- Upload ----------
 const showUpload = ref(false)
@@ -149,7 +144,10 @@ async function remove(doc) {
           <tr v-for="d in result.items" :key="d.id">
             <td class="mono">{{ d.code }}</td>
             <td>
-              <div><strong>{{ d.name }}</strong></div>
+              <div>
+                <a v-if="canPreview(d)" :href="documentApi.fileUrl(d.id)" target="_blank" rel="noopener"><strong>{{ d.name }}</strong></a>
+                <strong v-else>{{ d.name }}</strong>
+              </div>
               <div v-if="d.description" class="muted small">{{ d.description }}</div>
               <div class="muted small">{{ d.fileName }}</div>
             </td>
@@ -160,7 +158,8 @@ async function remove(doc) {
             <td>{{ formatDateTime(d.uploadedAt) }}</td>
             <td>
               <div class="actions">
-                <button v-if="canPreview(d)" class="btn btn-sm" @click="open(d)">Xem</button>
+                <a v-if="canPreview(d)" class="btn btn-sm" style="padding: 4px 10px; border-radius: 8px; color: #fff"
+                   :href="documentApi.fileUrl(d.id)" target="_blank" rel="noopener">Xem</a>
                 <a class="btn-secondary btn-sm" style="padding: 4px 10px; border: 1px solid #d1d5db; border-radius: 8px"
                    :href="documentApi.fileUrl(d.id, true)">Tải về</a>
                 <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" @click="remove(d)">Xóa</button>
@@ -216,12 +215,5 @@ async function remove(doc) {
         <button class="btn" :disabled="uploading">{{ uploading ? `Đang tải ${progress}%` : 'Đẩy lên' }}</button>
       </div>
     </form>
-  </Modal>
-
-  <!-- Viewer -->
-  <Modal v-if="viewing" :title="viewing.name" wide @close="viewing = null">
-    <video v-if="viewing.kind === 'Video'" :src="documentApi.fileUrl(viewing.id)" controls autoplay />
-    <audio v-else-if="viewing.kind === 'Audio'" :src="documentApi.fileUrl(viewing.id)" controls autoplay style="width: 100%" />
-    <img v-else class="viewer-img" :src="documentApi.fileUrl(viewing.id)" :alt="viewing.name" />
   </Modal>
 </template>

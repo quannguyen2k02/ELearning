@@ -1,13 +1,19 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import { useNotificationStore } from './stores/notifications'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
+const notif = useNotificationStore()
 
 const showShell = computed(() => !route.meta.public)
+
+// Bật / tắt chấm đỏ theo trạng thái đăng nhập; cập nhật lại mỗi lần chuyển trang
+watch(() => auth.user, (u) => (u ? notif.start() : notif.stop()), { immediate: true })
+watch(() => route.fullPath, () => auth.user && notif.refresh())
 
 function logout() {
   auth.logout()
@@ -25,7 +31,10 @@ function logout() {
         <router-link to="/documents">Tài liệu</router-link>
         <router-link v-if="auth.canViewEmployees" to="/employees">Hồ sơ nhân viên</router-link>
         <router-link v-if="auth.canViewDepartments" to="/departments">Bộ phận</router-link>
-        <router-link to="/plans">Kế hoạch đào tạo</router-link>
+        <router-link to="/plans">
+          Kế hoạch đào tạo
+          <span v-if="notif.hasAlert" class="dot-red" :title="notif.message" />
+        </router-link>
       </nav>
       <div v-if="auth.user" class="user">
         <div class="name">{{ auth.user.fullName }}</div>
