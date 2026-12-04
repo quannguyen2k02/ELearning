@@ -13,6 +13,7 @@ public record DocumentDto(
     string FileName,
     long FileSize,
     DocumentKind Kind,
+    DocumentCategory Category,
     string ContentType,
     int DepartmentId,
     string DepartmentName,
@@ -26,6 +27,9 @@ public class DocumentQuery
     public string? Keyword { get; set; }
     public int? DepartmentId { get; set; }
     public DocumentKind? Kind { get; set; }
+
+    /// <summary>Tổng quan / chuyên môn.</summary>
+    public DocumentCategory? Category { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
 }
@@ -34,6 +38,7 @@ public record UploadDocumentCommand(
     string Title,
     string? Description,
     int DepartmentId,
+    DocumentCategory Category,
     string FileName,
     long Length,
     Stream Content);
@@ -43,6 +48,6 @@ public record DocumentFile(Stream Content, string ContentType, string FileName);
 public static class DocumentMapper
 {
     public static DocumentDto ToDto(Document d) => new(
-        d.Id, d.Code, d.Name, d.Title, d.Description, d.FileName, d.FileSize, d.Kind, d.ContentType,
+        d.Id, d.Code, d.Name, d.Title, d.Description, d.FileName, d.FileSize, d.Kind, d.Category, d.ContentType,
         d.DepartmentId, d.Department?.Name ?? "", d.UploadedById, d.UploadedBy?.FullName ?? "", d.UploadedAt);
 }

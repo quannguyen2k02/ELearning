@@ -1,5 +1,6 @@
 using ELearning.Application.Common.Interfaces;
 using ELearning.Domain.Entities;
+using ELearning.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -50,6 +51,9 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.Title).HasMaxLength(300).IsRequired();
             e.Property(x => x.Name).HasMaxLength(350).IsRequired();
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+            // DefaultValue giúp migration điền "Overview" cho tài liệu đã có sẵn
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(20)
+                .HasDefaultValue(DocumentCategory.Overview);
             e.HasIndex(x => x.Code).IsUnique();
             e.HasIndex(x => x.Name);
             e.HasOne(x => x.Department).WithMany(d => d.Documents)

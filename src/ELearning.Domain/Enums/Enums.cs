@@ -28,6 +28,13 @@ public enum PlanStatus
     Failed = 4
 }
 
+/// <summary>Phân loại tài liệu: tổng quan hoặc chuyên môn.</summary>
+public enum DocumentCategory
+{
+    Overview = 1,
+    Professional = 2
+}
+
 public enum DocumentKind
 {
     Other = 0,

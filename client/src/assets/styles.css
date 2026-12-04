@@ -36,6 +36,12 @@ h2 { font-size: 17px; margin: 0 0 12px; }
 .content { flex: 1; padding: 24px 28px; min-width: 0; }
 .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
 
+/* Tabs lớn (Tổng quan / Chuyên môn) */
+.tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.tabs button { background: #fff; border: 1px solid #d1d5db; padding: 10px 28px; font-size: 15px; font-weight: 600; border-radius: 10px; color: var(--muted); }
+.tabs button:hover { background: #f3f4f6; }
+.tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
 /* Cards, tables */
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }

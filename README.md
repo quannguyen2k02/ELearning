@@ -62,6 +62,8 @@ docker compose up -d --build
 ## Quy tắc nghiệp vụ đã cài
 
 **Tài liệu**
+- Tài liệu chia 2 phần lớn: **Tổng quan** và **Chuyên môn** (2 tab ở đầu trang). Mỗi tài liệu được chọn loại khi đẩy lên. Bấm tab nào thì hiện tài liệu loại đó của **bộ phận mình**; **Admin** thấy tài liệu của tất cả bộ phận (có thể lọc theo bộ phận).
+- Tra cứu (theo tên hoặc mã) chỉ trong phạm vi tài liệu nội bộ của bộ phận mình và trong tab đang chọn; Admin tra cứu được tất cả bộ phận. Quy tắc này được kiểm tra ở API, không chỉ ở giao diện.
 - Bấm tên tài liệu hoặc nút **Xem** để mở ở **tab mới**: PDF, video, âm thanh, ảnh, txt do trình duyệt hiển thị; **csv / xlsx / xlsm** mở bằng trang xem bảng của hệ thống (`/view/:id`, nhiều sheet, tối đa 15 MB và 2000 dòng đầu). `.xls` cũ, Word, PowerPoint trình duyệt không hiển thị được nên chỉ tải về.
 - Manager / Admin đẩy tài liệu (PDF, video, Excel, Word, PowerPoint, ảnh, âm thanh, txt, zip...). Chỉ nhận đuôi file trong allowlist (`Application/Common/Models/FileTypes.cs`).
 - Mỗi lần đẩy lên sinh **mã mới** `DOC-000001...`; **tên hiển thị = tên nhập + ngày đẩy lên** (VD `Quy trình an toàn - 2026-12-03`) nên không trùng với bản cũ.
@@ -103,8 +105,8 @@ Giả định: bộ phận của một kế hoạch là bộ phận của **nhâ
 
 ```
 POST   /api/auth/login                      GET /api/auth/me
-GET    /api/documents?keyword=&departmentId=&kind=&page=
-POST   /api/documents          (multipart: Title, Description, DepartmentId, File)
+GET    /api/documents?category=Overview|Professional&keyword=&departmentId=&kind=&page=
+POST   /api/documents          (multipart: Title, Description, DepartmentId, Category, File)
 GET    /api/documents/{id}/file?download=true|false
 DELETE /api/documents/{id}
 GET/POST/PUT/DELETE /api/departments            (chỉ Admin)
@@ -132,6 +134,7 @@ OpenAPI JSON (môi trường Development): `/openapi/v1.json`.
 - **Cập nhật schema (thêm D.D cho kế hoạch lớn):** bảng `TrainingPlans` có thêm cột `Deadline` và bảng mới `PlanDeadlineChanges`. Tạo migration mới: `Add-Migration AddPlanDeadline` (Default project = ELearning.Infrastructure, Startup = ELearning.API). Với dữ liệu kế hoạch đã có, gán D.D = hạn xa nhất của các kế hoạch nhỏ:
   `UPDATE TrainingPlans p SET Deadline = (SELECT MAX(t.Deadline) FROM TrainingTasks t WHERE t.PlanId = p.Id) WHERE p.Deadline < '2000-01-01';`
 - **Cập nhật schema:** cột `CompletionNote` ở `TrainingTasks` và bảng mới `TaskAttachments` (cùng cột `Deadline` / bảng `PlanDeadlineChanges` ở bản trước). Chạy `Add-Migration AddCompletionNoteAndAttachments`.
+- **Cập nhật schema (loại tài liệu):** thêm cột `Category` ở bảng `Documents`, tài liệu đã có tự nhận giá trị mặc định `Overview` (Tổng quan) khi chạy migration. Chạy `Add-Migration AddDocumentCategory`.
 - Trang xem csv/xlsx mở ở đường dẫn `/view/{id}`: khi deploy, web server phải trả `index.html` cho mọi đường dẫn của SPA (Nginx: `try_files $uri /index.html;`).
 - `Database:ServerVersion` trong `appsettings.json` phải khớp loại MySQL bạn dùng (vd `8.0.36-mysql`, `10.11.0-mariadb`).
 - File lưu trên đĩa (`uploads/`). Muốn dùng S3 / Azure Blob: viết lớp mới implement `IFileStorage`.

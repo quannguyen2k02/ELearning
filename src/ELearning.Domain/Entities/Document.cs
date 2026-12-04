@@ -23,6 +23,9 @@ public class Document
     public long FileSize { get; set; }
     public DocumentKind Kind { get; set; }
 
+    /// <summary>Tổng quan hoặc chuyên môn.</summary>
+    public DocumentCategory Category { get; set; } = DocumentCategory.Overview;
+
     public int DepartmentId { get; set; }
     public Department Department { get; set; } = null!;
 

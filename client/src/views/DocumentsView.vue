@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { documentApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
-import { KIND_LABELS, formatDateTime, formatSize } from '../utils/format'
+import { CATEGORY_LABELS, KIND_LABELS, formatDateTime, formatSize } from '../utils/format'
 import Modal from '../components/Modal.vue'
 
 const auth = useAuthStore()
@@ -15,13 +15,14 @@ const result = ref({ items: [], total: 0, page: 1, pageSize: 15 })
 const loading = ref(false)
 const error = ref('')
 
-const filter = reactive({ keyword: '', departmentId: '', kind: '', page: 1 })
+const filter = reactive({ category: 'Overview', keyword: '', departmentId: '', kind: '', page: 1 })
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
     result.value = await documentApi.search({
+      category: filter.category,
       keyword: filter.keyword || undefined,
       departmentId: filter.departmentId || undefined,
       kind: filter.kind || undefined,
@@ -40,7 +41,7 @@ watch(() => filter.keyword, () => {
   clearTimeout(timer)
   timer = setTimeout(() => { filter.page = 1; load() }, 300)
 })
-watch(() => [filter.departmentId, filter.kind], () => { filter.page = 1; load() })
+watch(() => [filter.category, filter.departmentId, filter.kind], () => { filter.page = 1; load() })
 
 onMounted(async () => {
   // Chỉ Admin được xem danh sách bộ phận; vai trò khác bị giới hạn ở bộ phận của mình.
@@ -62,7 +63,7 @@ const viewUrl = (doc) =>
 
 // ---------- Upload ----------
 const showUpload = ref(false)
-const form = reactive({ title: '', description: '', departmentId: '', file: null })
+const form = reactive({ title: '', description: '', category: 'Overview', departmentId: '', file: null })
 const uploading = ref(false)
 const progress = ref(0)
 const uploadError = ref('')
@@ -71,6 +72,7 @@ function openUpload() {
   Object.assign(form, {
     title: '',
     description: '',
+    category: filter.category,
     departmentId: auth.isAdmin ? filter.departmentId || '' : auth.user.departmentId,
     file: null
   })
@@ -92,6 +94,7 @@ async function upload() {
   fd.append('Title', form.title)
   fd.append('Description', form.description || '')
   fd.append('DepartmentId', form.departmentId)
+  fd.append('Category', form.category)
   fd.append('File', form.file)
   uploading.value = true
   try {
@@ -123,9 +126,19 @@ async function remove(doc) {
     <button v-if="auth.canManageDocuments" class="btn" @click="openUpload">+ Thêm tài liệu</button>
   </div>
 
+  <div class="tabs">
+    <button v-for="(label, key) in CATEGORY_LABELS" :key="key" :class="{ active: filter.category === key }" @click="filter.category = key">
+      {{ label }}
+    </button>
+  </div>
+
   <div class="card">
     <div class="toolbar">
-      <input v-model="filter.keyword" placeholder="Tìm theo tên hoặc mã tài liệu (VD: DOC-000001)" style="min-width: 320px; flex: 1" />
+      <input
+        v-model="filter.keyword"
+        :placeholder="`Tra cứu tài liệu ${CATEGORY_LABELS[filter.category].toLowerCase()} theo tên hoặc mã (VD: DOC-000001)`"
+        style="min-width: 320px; flex: 1"
+      />
       <span v-if="!auth.isAdmin" class="badge badge-blue">Bộ phận: {{ auth.user.departmentName }}</span>
       <select v-if="auth.isAdmin" v-model="filter.departmentId">
         <option value="">Tất cả bộ phận</option>
@@ -173,7 +186,7 @@ async function remove(doc) {
             </td>
           </tr>
           <tr v-if="!loading && !result.items.length">
-            <td colspan="8" class="empty">Không có tài liệu nào.</td>
+            <td colspan="8" class="empty">Không có tài liệu {{ CATEGORY_LABELS[filter.category].toLowerCase() }} nào.</td>
           </tr>
         </tbody>
       </table>
@@ -194,6 +207,12 @@ async function remove(doc) {
       <div class="field">
         <label>File (PDF, video, Excel, Word, PowerPoint, ...)</label>
         <input type="file" required @change="onFile" />
+      </div>
+      <div class="field">
+        <label>Loại tài liệu</label>
+        <select v-model="form.category" required>
+          <option v-for="(label, key) in CATEGORY_LABELS" :key="key" :value="key">{{ label }}</option>
+        </select>
       </div>
       <div class="field">
         <label>Tên tài liệu</label>
