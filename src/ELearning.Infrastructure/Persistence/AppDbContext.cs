@@ -15,6 +15,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<TrainingPlan> TrainingPlans => Set<TrainingPlan>();
     public DbSet<TrainingTask> TrainingTasks => Set<TrainingTask>();
     public DbSet<DeadlineChange> DeadlineChanges => Set<DeadlineChange>();
+    public DbSet<TaskAttachment> TaskAttachments => Set<TaskAttachment>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -75,8 +76,18 @@ public class AppDbContext : DbContext, IAppDbContext
         b.Entity<TrainingTask>(e =>
         {
             e.Property(x => x.Title).HasMaxLength(300).IsRequired();
+            e.Property(x => x.CompletionNote).HasMaxLength(2000);
             e.HasMany(x => x.DeadlineChanges).WithOne()
                 .HasForeignKey(c => c.TaskId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Attachments).WithOne()
+                .HasForeignKey(a => a.TaskId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<TaskAttachment>(e =>
+        {
+            e.Property(x => x.FileName).HasMaxLength(260).IsRequired();
+            e.Property(x => x.StoredFileName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.ContentType).HasMaxLength(150).IsRequired();
         });
     }
 }

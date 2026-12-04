@@ -1,6 +1,7 @@
 using ELearning.Application.Common.Exceptions;
 using ELearning.Application.Common.Interfaces;
 using ELearning.Application.Common.Models;
+using ELearning.Application.Documents;
 using ELearning.Domain.Common;
 using ELearning.Domain.Entities;
 using ELearning.Domain.Enums;
@@ -13,10 +14,12 @@ public interface ITrainingPlanService
     Task<PagedResult<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery query, CancellationToken ct);
     Task<List<AssigneeDto>> ListAssigneesAsync(CancellationToken ct);
     Task<PlanNotificationDto> GetNotificationsAsync(CancellationToken ct);
-    Task<TrainingPlanDetailDto> ExtendPlanDeadlineAsync(int planId, ExtendDeadlineRequest request, CancellationToken ct);
     Task<TrainingPlanDetailDto> GetAsync(int id, CancellationToken ct);
     Task<TrainingPlanDetailDto> CreateAsync(CreateTrainingPlanRequest request, CancellationToken ct);
-    Task<TrainingPlanDetailDto> SetTaskCompletionAsync(int planId, int taskId, bool completed, CancellationToken ct);
+    Task<TrainingPlanDetailDto> SetTaskCompletionAsync(int planId, int taskId, SetCompletionCommand command, CancellationToken ct);
+    Task<TrainingPlanDetailDto> RemoveAttachmentAsync(int planId, int taskId, int attachmentId, CancellationToken ct);
+    Task<DocumentFile> OpenAttachmentAsync(int planId, int taskId, int attachmentId, CancellationToken ct);
+    Task<TrainingPlanDetailDto> ExtendPlanDeadlineAsync(int planId, ExtendDeadlineRequest request, CancellationToken ct);
     Task<TrainingPlanDetailDto> ExtendTaskDeadlineAsync(int planId, int taskId, ExtendDeadlineRequest request, CancellationToken ct);
     Task<TrainingPlanDetailDto> EvaluateAsync(int planId, EvaluateRequest request, CancellationToken ct);
     Task DeleteAsync(int planId, CancellationToken ct);
@@ -24,20 +27,26 @@ public interface ITrainingPlanService
 
 public class TrainingPlanService : ITrainingPlanService
 {
+    private const int MaxFilesPerRequest = 5;
+    private const long MaxAttachmentBytes = 50L * 1024 * 1024;
+    private const int MaxNoteLength = 2000;
+
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _user;
+    private readonly IFileStorage _storage;
 
-    public TrainingPlanService(IAppDbContext db, ICurrentUser user)
+    public TrainingPlanService(IAppDbContext db, ICurrentUser user, IFileStorage storage)
     {
         _db = db;
         _user = user;
+        _storage = storage;
     }
 
     // Quyền xem:
     //  - Admin: tất cả
     //  - Manager: mọi kế hoạch của nhân viên thuộc bộ phận mình
-    //  - Mentor: chỉ kế hoạch do mình đề ra
-    //  - IDL: chỉ kế hoạch được giao cho mình
+    //  - Mentor: kế hoạch do mình giao hoặc được giao cho mình
+    //  - IDL: kế hoạch được giao cho mình
     private IQueryable<TrainingPlan> Visible(IQueryable<TrainingPlan> q)
     {
         var me = _user.Id;
@@ -46,7 +55,7 @@ public class TrainingPlanService : ITrainingPlanService
         {
             Role.Admin => q,
             Role.Manager => q.Where(p => p.Employee.DepartmentId == dept),
-            Role.Mentor => q.Where(p => p.MentorId == me),
+            Role.Mentor => q.Where(p => p.MentorId == me || p.EmployeeId == me),
             _ => q.Where(p => p.EmployeeId == me)
         };
     }
@@ -55,6 +64,7 @@ public class TrainingPlanService : ITrainingPlanService
         q.Include(p => p.Employee).ThenInclude(e => e.Department)
          .Include(p => p.Mentor)
          .Include(p => p.Tasks).ThenInclude(t => t.DeadlineChanges)
+         .Include(p => p.Tasks).ThenInclude(t => t.Attachments)
          .Include(p => p.DeadlineChanges);
 
     public async Task<PagedResult<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery q, CancellationToken ct)
@@ -97,20 +107,25 @@ public class TrainingPlanService : ITrainingPlanService
             plans.Select(p => TrainingPlanMapper.ToSummary(p, now)).ToList(), total, page, pageSize);
     }
 
+    // Cấp trên giao cho cấp dưới: Admin > Manager > Mentor > IDL.
+    // Admin giao cho mọi bộ phận; Manager / Mentor chỉ giao cho nhân viên cùng bộ phận.
     public async Task<List<AssigneeDto>> ListAssigneesAsync(CancellationToken ct)
     {
         var me = _user.Id;
+        var myRank = _user.Role.Rank();
         var query = _db.Employees.AsNoTracking().Include(e => e.Department)
             .Where(e => e.IsActive && e.Id != me);
 
         if (_user.Role != Role.Admin)
         {
             var dept = _user.DepartmentId;
-            query = query.Where(e => e.DepartmentId == dept); // Mentor chỉ giao cho nhân viên cùng bộ phận
+            query = query.Where(e => e.DepartmentId == dept);
         }
 
         var items = await query.OrderBy(e => e.EmployeeCode).ToListAsync(ct);
-        return items.Select(e => new AssigneeDto(e.Id, e.EmployeeCode, e.FullName, e.Role, e.Department.Name)).ToList();
+        return items.Where(e => e.Role.Rank() < myRank)
+            .Select(e => new AssigneeDto(e.Id, e.EmployeeCode, e.FullName, e.Role, e.Department.Name))
+            .ToList();
     }
 
     // Chấm đỏ: nhân viên có kế hoạch được giao mà chưa hoàn thành (kể cả đã quá hạn).
@@ -125,17 +140,6 @@ public class TrainingPlanService : ITrainingPlanService
         var overduePlans = plans.Count(p => p.IsOverdue(now) || p.Tasks.Any(t => t.IsOverdue(now)));
         var overdueTasks = plans.Sum(p => p.Tasks.Count(t => t.IsOverdue(now)));
         return new PlanNotificationDto(plans.Count, overduePlans, overdueTasks);
-    }
-
-    public async Task<TrainingPlanDetailDto> ExtendPlanDeadlineAsync(int planId, ExtendDeadlineRequest r, CancellationToken ct)
-    {
-        var plan = await LoadTrackedAsync(planId, ct);
-        EnsureMentorOrAdmin(plan);
-
-        var now = DateTime.UtcNow;
-        plan.ExtendDeadline(r.NewDeadline.ToUniversalTime(), _user.Id, r.Reason, now);
-        await _db.SaveChangesAsync(ct);
-        return TrainingPlanMapper.ToDetail(plan, now);
     }
 
     public async Task<TrainingPlanDetailDto> GetAsync(int id, CancellationToken ct)
@@ -154,6 +158,9 @@ public class TrainingPlanService : ITrainingPlanService
         var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == r.EmployeeId && e.IsActive, ct)
             ?? throw new NotFoundException("Không tìm thấy nhân viên (hoặc nhân viên đã bị vô hiệu hóa).");
 
+        if (_user.Role.Rank() <= employee.Role.Rank())
+            throw new ForbiddenException("Bạn chỉ được giao kế hoạch cho nhân viên cấp dưới (Admin > Manager > Mentor > IDL).");
+
         if (_user.Role != Role.Admin && employee.DepartmentId != _user.DepartmentId)
             throw new ForbiddenException("Bạn chỉ được giao kế hoạch cho nhân viên cùng bộ phận.");
 
@@ -167,7 +174,7 @@ public class TrainingPlanService : ITrainingPlanService
         return await GetAsync(plan.Id, ct);
     }
 
-    public async Task<TrainingPlanDetailDto> SetTaskCompletionAsync(int planId, int taskId, bool completed, CancellationToken ct)
+    public async Task<TrainingPlanDetailDto> SetTaskCompletionAsync(int planId, int taskId, SetCompletionCommand cmd, CancellationToken ct)
     {
         var plan = await LoadTrackedAsync(planId, ct);
 
@@ -175,8 +182,78 @@ public class TrainingPlanService : ITrainingPlanService
         if (plan.EmployeeId != _user.Id)
             throw new ForbiddenException("Chỉ nhân viên được giao kế hoạch mới có thể đánh dấu hoàn thành.");
 
+        var note = cmd.Note?.Trim();
+        if (note is { Length: > MaxNoteLength })
+            throw new DomainException($"Ghi chú tối đa {MaxNoteLength} ký tự.");
+        if (cmd.Files.Count > MaxFilesPerRequest)
+            throw new DomainException($"Mỗi lần chỉ được đính kèm tối đa {MaxFilesPerRequest} tệp.");
+        if (!cmd.Completed && cmd.Files.Count > 0)
+            throw new DomainException("Chỉ đính kèm tệp khi hoàn thành kế hoạch nhỏ.");
+
         var now = DateTime.UtcNow;
-        plan.SetTaskCompletion(taskId, completed, now);
+        plan.SetTaskCompletion(taskId, cmd.Completed, note, now); // kiểm tra quy tắc nghiệp vụ trước khi lưu file
+
+        var saved = new List<string>();
+        try
+        {
+            foreach (var f in cmd.Files)
+            {
+                if (f.Length <= 0) throw new DomainException($"Tệp '{f.FileName}' rỗng.");
+                if (f.Length > MaxAttachmentBytes)
+                    throw new DomainException($"Tệp '{f.FileName}' vượt quá {MaxAttachmentBytes / 1024 / 1024} MB.");
+
+                var ext = Path.GetExtension(f.FileName);
+                if (!FileTypes.TryGet(ext, out _, out var contentType))
+                    throw new DomainException($"Định dạng '{ext}' không được hỗ trợ.");
+
+                var stored = await _storage.SaveAsync(f.Content, ext, ct);
+                saved.Add(stored);
+                plan.AddTaskAttachment(taskId, Path.GetFileName(f.FileName), stored, contentType, f.Length, now);
+            }
+            await _db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            foreach (var s in saved) _storage.Delete(s); // không để lại file mồ côi
+            throw;
+        }
+
+        return TrainingPlanMapper.ToDetail(plan, now);
+    }
+
+    public async Task<TrainingPlanDetailDto> RemoveAttachmentAsync(int planId, int taskId, int attachmentId, CancellationToken ct)
+    {
+        var plan = await LoadTrackedAsync(planId, ct);
+        if (plan.EmployeeId != _user.Id)
+            throw new ForbiddenException("Chỉ nhân viên được giao kế hoạch mới có thể xóa tệp đính kèm.");
+
+        var attachment = plan.RemoveTaskAttachment(taskId, attachmentId);
+        _db.TaskAttachments.Remove(attachment);
+        await _db.SaveChangesAsync(ct);
+        _storage.Delete(attachment.StoredFileName);
+        return TrainingPlanMapper.ToDetail(plan, DateTime.UtcNow);
+    }
+
+    public async Task<DocumentFile> OpenAttachmentAsync(int planId, int taskId, int attachmentId, CancellationToken ct)
+    {
+        var plan = await Visible(WithDetails(_db.TrainingPlans.AsNoTracking()))
+            .FirstOrDefaultAsync(p => p.Id == planId, ct)
+            ?? throw new NotFoundException("Không tìm thấy kế hoạch đào tạo.");
+
+        var attachment = plan.Tasks.FirstOrDefault(t => t.Id == taskId)
+            ?.Attachments.FirstOrDefault(a => a.Id == attachmentId)
+            ?? throw new NotFoundException("Không tìm thấy tệp đính kèm.");
+
+        return new DocumentFile(_storage.Open(attachment.StoredFileName), attachment.ContentType, attachment.FileName);
+    }
+
+    public async Task<TrainingPlanDetailDto> ExtendPlanDeadlineAsync(int planId, ExtendDeadlineRequest r, CancellationToken ct)
+    {
+        var plan = await LoadTrackedAsync(planId, ct);
+        EnsureAssignerOrAdmin(plan);
+
+        var now = DateTime.UtcNow;
+        plan.ExtendDeadline(r.NewDeadline.ToUniversalTime(), _user.Id, r.Reason, now);
         await _db.SaveChangesAsync(ct);
         return TrainingPlanMapper.ToDetail(plan, now);
     }
@@ -184,7 +261,7 @@ public class TrainingPlanService : ITrainingPlanService
     public async Task<TrainingPlanDetailDto> ExtendTaskDeadlineAsync(int planId, int taskId, ExtendDeadlineRequest r, CancellationToken ct)
     {
         var plan = await LoadTrackedAsync(planId, ct);
-        EnsureMentorOrAdmin(plan);
+        EnsureAssignerOrAdmin(plan);
 
         var now = DateTime.UtcNow;
         plan.ExtendTaskDeadline(taskId, r.NewDeadline.ToUniversalTime(), _user.Id, r.Reason, now);
@@ -195,7 +272,7 @@ public class TrainingPlanService : ITrainingPlanService
     public async Task<TrainingPlanDetailDto> EvaluateAsync(int planId, EvaluateRequest r, CancellationToken ct)
     {
         var plan = await LoadTrackedAsync(planId, ct);
-        EnsureMentorOrAdmin(plan);
+        EnsureAssignerOrAdmin(plan);
 
         var now = DateTime.UtcNow;
         plan.Evaluate(r.Passed, r.Comment, now);
@@ -206,18 +283,22 @@ public class TrainingPlanService : ITrainingPlanService
     public async Task DeleteAsync(int planId, CancellationToken ct)
     {
         var plan = await LoadTrackedAsync(planId, ct);
-        EnsureMentorOrAdmin(plan);
+        EnsureAssignerOrAdmin(plan);
+
+        var files = plan.Tasks.SelectMany(t => t.Attachments).Select(a => a.StoredFileName).ToList();
         _db.TrainingPlans.Remove(plan);
         await _db.SaveChangesAsync(ct);
+        foreach (var f in files) _storage.Delete(f);
     }
 
     private async Task<TrainingPlan> LoadTrackedAsync(int id, CancellationToken ct) =>
         await Visible(WithDetails(_db.TrainingPlans)).FirstOrDefaultAsync(p => p.Id == id, ct)
         ?? throw new NotFoundException("Không tìm thấy kế hoạch đào tạo.");
 
-    private void EnsureMentorOrAdmin(TrainingPlan plan)
+    // Người giao kế hoạch (MentorId lưu người giao) hoặc Admin mới được gia hạn / đánh giá / xóa.
+    private void EnsureAssignerOrAdmin(TrainingPlan plan)
     {
         if (_user.Role != Role.Admin && plan.MentorId != _user.Id)
-            throw new ForbiddenException("Chỉ mentor đã giao kế hoạch này (hoặc Admin) mới có quyền thực hiện.");
+            throw new ForbiddenException("Chỉ người đã giao kế hoạch này (hoặc Admin) mới có quyền thực hiện.");
     }
 }

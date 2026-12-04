@@ -62,7 +62,7 @@ docker compose up -d --build
 ## Quy tắc nghiệp vụ đã cài
 
 **Tài liệu**
-- Bấm tên tài liệu hoặc nút **Xem** để mở trực tiếp ở **tab mới** (PDF, video, âm thanh, ảnh, txt). Word / Excel / PowerPoint trình duyệt không hiển thị được nên chỉ tải về.
+- Bấm tên tài liệu hoặc nút **Xem** để mở ở **tab mới**: PDF, video, âm thanh, ảnh, txt do trình duyệt hiển thị; **csv / xlsx / xlsm** mở bằng trang xem bảng của hệ thống (`/view/:id`, nhiều sheet, tối đa 15 MB và 2000 dòng đầu). `.xls` cũ, Word, PowerPoint trình duyệt không hiển thị được nên chỉ tải về.
 - Manager / Admin đẩy tài liệu (PDF, video, Excel, Word, PowerPoint, ảnh, âm thanh, txt, zip...). Chỉ nhận đuôi file trong allowlist (`Application/Common/Models/FileTypes.cs`).
 - Mỗi lần đẩy lên sinh **mã mới** `DOC-000001...`; **tên hiển thị = tên nhập + ngày đẩy lên** (VD `Quy trình an toàn - 2026-12-03`) nên không trùng với bản cũ.
 - Tìm theo **tên hoặc mã**, lọc theo bộ phận và loại file. Một bộ phận có nhiều tài liệu.
@@ -71,26 +71,27 @@ docker compose up -d --build
 **Hồ sơ nhân viên**: mã NV, họ tên, bộ phận, chức vụ (Manager / IDL / Mentor / Admin), ngày sinh, giới tính, điện thoại, email, địa chỉ, ngày vào làm. Admin thêm / sửa / vô hiệu hóa / đặt lại mật khẩu.
 
 **Kế hoạch đào tạo**
-1. Mentor giao cho nhân viên một kế hoạch gồm nhiều **kế hoạch nhỏ**, mỗi cái có **D.D (deadline)**.
-2. Nhân viên được giao tự đánh dấu từng kế hoạch nhỏ hoàn thành / chưa.
+1. Người giao (Admin / Manager / Mentor) giao cho nhân viên **cấp dưới** một kế hoạch gồm nhiều **kế hoạch nhỏ**, mỗi cái có **D.D (deadline)**.
+2. Nhân viên được giao tự đánh dấu từng kế hoạch nhỏ hoàn thành / chưa. Khi hoàn thành có thể **ghi chú** và **đính kèm tệp** (cả hai không bắt buộc; tối đa 5 tệp mỗi lần, 50 MB mỗi tệp, 10 tệp mỗi kế hoạch nhỏ; sau khi hoàn thành vẫn sửa ghi chú / thêm / xóa tệp được cho tới khi bị đánh giá).
 3. Kế hoạch nhỏ **quá hạn** thì nhân viên không đánh dấu được nữa; mentor **đặt lại D.D mới** (lưu lịch sử đổi hạn, kèm lý do).
 4. Kế hoạch lớn cũng có **D.D riêng**; D.D của mọi kế hoạch nhỏ không được vượt quá D.D của kế hoạch lớn. Mentor có thể **gia hạn** D.D kế hoạch lớn (lùi ra xa hơn, trước khi đánh giá). Muốn gia hạn kế hoạch nhỏ vượt mốc cũ thì gia hạn kế hoạch lớn trước. Mọi lần gia hạn đều lưu lịch sử.
 5. **Chấm đỏ** ở menu "Kế hoạch đào tạo" hiện với nhân viên được giao khi còn kế hoạch chưa hoàn thành hoặc có việc quá hạn (tự cập nhật mỗi 60 giây và mỗi lần chuyển trang; rê chuột để xem nội dung).
 6. Khi mọi kế hoạch nhỏ hoàn thành, kế hoạch chuyển sang *Chờ đánh giá*; mentor đánh giá **Pass / Fail** (kèm nhận xét). Sau đó khóa, không sửa được.
 
-## Phân quyền (theo bộ phận)
+## Phân quyền (theo bộ phận và cấp bậc)
+
+Cấp bậc: **Admin > Manager > Mentor > IDL**. Cấp trên giao kế hoạch cho cấp dưới, cấp dưới không giao được cho cấp trên (cũng không giao cho người cùng cấp).
 
 | Chức năng | Admin | Manager | Mentor | IDL |
 |---|:-:|:-:|:-:|:-:|
 | Xem / tìm / tải tài liệu | mọi bộ phận | chỉ bộ phận mình | chỉ bộ phận mình | chỉ bộ phận mình |
 | Thêm / xóa tài liệu | mọi bộ phận | chỉ bộ phận mình | | |
 | Xem hồ sơ nhân viên | tất cả | chỉ bộ phận mình | | |
-| Sửa hồ sơ nhân viên | ✔ | | | |
-| Xem / quản lý bộ phận | ✔ | | | |
-| Xem kế hoạch đào tạo | tất cả | mọi kế hoạch của bộ phận mình | chỉ kế hoạch mình đề ra | chỉ kế hoạch được giao |
-| Giao kế hoạch | cho bất kỳ nhân viên | | cho nhân viên cùng bộ phận | |
-| Đặt lại D.D, đánh giá Pass/Fail | ✔ | | kế hoạch mình đề ra | |
-| Đánh dấu hoàn thành kế hoạch nhỏ | chỉ người được giao | | | |
+| Sửa hồ sơ nhân viên, quản lý bộ phận | ✔ | | | |
+| Xem kế hoạch đào tạo | tất cả | mọi kế hoạch của bộ phận mình | kế hoạch mình giao + được giao | kế hoạch được giao |
+| Giao kế hoạch | cho Manager / Mentor / IDL (mọi bộ phận) | cho Mentor / IDL cùng bộ phận | cho IDL cùng bộ phận | |
+| Gia hạn D.D, đánh giá Pass/Fail, xóa | mọi kế hoạch | kế hoạch mình giao | kế hoạch mình giao | |
+| Hoàn thành kế hoạch nhỏ (+ ghi chú, tệp) | chỉ người được giao | chỉ người được giao | chỉ người được giao | chỉ người được giao |
 
 Danh sách kế hoạch có phân trang (10 dòng/trang), lọc theo trạng thái và khoảng **ngày giao**; riêng Admin có thêm lọc theo **bộ phận**.
 
@@ -113,7 +114,9 @@ GET    /api/training-plans/notifications   (số kế hoạch chưa xong / quá 
 PUT    /api/training-plans/{id}/deadline                    { newDeadline, reason }   (gia hạn kế hoạch lớn)
 GET    /api/training-plans/assignees   (Mentor: nhân viên cùng bộ phận; Admin: tất cả)
 GET    /api/training-plans/{id}    POST /api/training-plans
-PUT    /api/training-plans/{id}/tasks/{taskId}/completion   { completed }
+PUT    /api/training-plans/{id}/tasks/{taskId}/completion   (multipart: Completed, Note?, Files?)
+GET    /api/training-plans/{id}/tasks/{taskId}/attachments/{attachmentId}   (?download=true)
+DELETE /api/training-plans/{id}/tasks/{taskId}/attachments/{attachmentId}
 PUT    /api/training-plans/{id}/tasks/{taskId}/deadline     { newDeadline, reason }
 POST   /api/training-plans/{id}/evaluation                  { passed, comment }
 ```
@@ -128,6 +131,8 @@ OpenAPI JSON (môi trường Development): `/openapi/v1.json`.
   Nếu đã chạy API trước đó (bảng tạo bằng EnsureCreated), hãy xóa database `elearning` rồi chạy lại để migration tạo bảng từ đầu.
 - **Cập nhật schema (thêm D.D cho kế hoạch lớn):** bảng `TrainingPlans` có thêm cột `Deadline` và bảng mới `PlanDeadlineChanges`. Tạo migration mới: `Add-Migration AddPlanDeadline` (Default project = ELearning.Infrastructure, Startup = ELearning.API). Với dữ liệu kế hoạch đã có, gán D.D = hạn xa nhất của các kế hoạch nhỏ:
   `UPDATE TrainingPlans p SET Deadline = (SELECT MAX(t.Deadline) FROM TrainingTasks t WHERE t.PlanId = p.Id) WHERE p.Deadline < '2000-01-01';`
+- **Cập nhật schema:** cột `CompletionNote` ở `TrainingTasks` và bảng mới `TaskAttachments` (cùng cột `Deadline` / bảng `PlanDeadlineChanges` ở bản trước). Chạy `Add-Migration AddCompletionNoteAndAttachments`.
+- Trang xem csv/xlsx mở ở đường dẫn `/view/{id}`: khi deploy, web server phải trả `index.html` cho mọi đường dẫn của SPA (Nginx: `try_files $uri /index.html;`).
 - `Database:ServerVersion` trong `appsettings.json` phải khớp loại MySQL bạn dùng (vd `8.0.36-mysql`, `10.11.0-mariadb`).
 - File lưu trên đĩa (`uploads/`). Muốn dùng S3 / Azure Blob: viết lớp mới implement `IFileStorage`.
 - Thẻ `<video>` / link tải không gửi được header `Authorization`, nên endpoint `/api/documents/{id}/file` nhận token qua `?access_token=`. Token nằm trong URL có thể bị lưu vào log; nếu cần chặt hơn, đổi sang cấp URL tải có hạn ngắn.
