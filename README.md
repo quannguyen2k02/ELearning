@@ -19,7 +19,7 @@ Phụ thuộc: `API → Application, Infrastructure`; `Infrastructure → Applic
 
 ## Chạy thử
 
-Yêu cầu: .NET 9 SDK, Node 20+, MySQL 8 (có sẵn `docker-compose.yml`).
+Yêu cầu: .NET 9 SDK, Node 20+, MySQL 8 (có sẵn `docker-compose.yml`, xem mục Docker bên dưới).
 
 ```bash
 # 0) MySQL (port 3306, DB elearning, user elearning / elearning_pw)
@@ -44,6 +44,20 @@ Lần chạy đầu API tự tạo bảng trong MySQL và dữ liệu mẫu. Chu
 | MEN01   | Mentor  | Giao kế hoạch, đặt lại D.D, đánh giá |
 | IDL01   | IDL     | Nhân viên thực hiện kế hoạch        |
 | IDL02   | IDL     |                                     |
+
+## Chạy API bằng Docker
+
+```bash
+cp .env.example .env        # sửa JWT_KEY và mật khẩu MySQL
+docker compose up -d --build
+```
+
+- `mysql`: MySQL 8.4 (có healthcheck), dữ liệu ở volume `mysql_data`.
+- `api`: build từ `Dockerfile` (multi-stage, chạy non-root), cổng `http://localhost:5080`. Chờ MySQL healthy rồi mới khởi động; lần đầu tự tạo bảng + dữ liệu mẫu.
+- File tài liệu tải lên nằm ở volume `uploads_data` (`/data/uploads`), nên không mất khi tạo lại container.
+- Cấu hình truyền qua biến môi trường kiểu `Jwt__Key`, `ConnectionStrings__Default`... (ghi đè `appsettings.json`).
+- Frontend vẫn chạy `npm run dev` (proxy `/api` → `localhost:5080`).
+- Chỉ chạy DB để dev API ngoài Docker: `docker compose up -d mysql`.
 
 ## Quy tắc nghiệp vụ đã cài
 

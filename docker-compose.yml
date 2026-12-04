@@ -3,15 +3,42 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root_pw
-      MYSQL_DATABASE: elearning
-      MYSQL_USER: elearning
-      MYSQL_PASSWORD: elearning_pw
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pw}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-elearning}
+      MYSQL_USER: ${MYSQL_USER:-elearning}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-elearning_pw}
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-elearning};User=${MYSQL_USER:-elearning};Password=${MYSQL_PASSWORD:-elearning_pw};CharSet=utf8mb4;"
+      Database__ServerVersion: "8.4.0-mysql"
+      Jwt__Key: ${JWT_KEY:-change-me-please-use-a-long-random-string-32chars+}
+      Cors__Origins__0: ${CORS_ORIGIN:-http://localhost:5173}
+      Storage__RootPath: /data/uploads
+    ports:
+      - "${API_PORT:-5080}:8080"
+    volumes:
+      - uploads_data:/data/uploads
 
 volumes:
   mysql_data:
+  uploads_data:
