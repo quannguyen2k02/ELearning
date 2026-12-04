@@ -4,6 +4,9 @@ import { planApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { PLAN_STATUS, endOfDayIso, formatDate, startOfDayIso } from '../utils/format'
+import Icon from '../components/Icon.vue'
+import EmptyState from '../components/EmptyState.vue'
+import TaskStrip from '../components/TaskStrip.vue'
 
 const PAGE_SIZE = 10
 const auth = useAuthStore()
@@ -62,11 +65,9 @@ const scopeText = {
   <div class="page-head">
     <div>
       <h1>Kế hoạch đào tạo</h1>
-      <div class="muted small">{{ scopeText[auth.role] }}</div>
+      <div class="page-sub">{{ scopeText[auth.role] }}</div>
     </div>
-    <router-link v-if="auth.canAssignPlans" to="/plans/new" class="btn" style="padding: 8px 14px; border-radius: 8px; color: #fff">
-      + Giao kế hoạch mới
-    </router-link>
+    <router-link v-if="auth.canAssignPlans" to="/plans/new" class="btn"><Icon name="plus" :size="16" /> Giao kế hoạch mới</router-link>
   </div>
 
   <div class="card">
@@ -79,18 +80,20 @@ const scopeText = {
         <option value="">Tất cả bộ phận</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
-      <label style="margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 400">
-        Ngày giao từ <input v-model="filter.from" type="date" :max="filter.to || undefined" />
+      <label class="date-range">
+        <span class="muted">Ngày giao từ</span>
+        <input v-model="filter.from" type="date" :max="filter.to || undefined" />
+        <span class="muted">đến</span>
+        <input v-model="filter.to" type="date" :min="filter.from || undefined" />
       </label>
-      <label style="margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 400">
-        đến <input v-model="filter.to" type="date" :min="filter.from || undefined" />
-      </label>
-      <button class="btn-secondary btn-sm" @click="resetFilter">Xóa lọc</button>
+      <button v-if="filter.status || filter.departmentId || filter.from || filter.to" class="btn-secondary btn-sm" @click="resetFilter">
+        <Icon name="x" :size="14" /> Xóa lọc
+      </button>
     </div>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
 
     <div class="table-wrap">
-      <table>
+      <table v-if="result.items.length">
         <thead>
           <tr>
             <th>Kế hoạch</th><th>Nhân viên</th><th>Bộ phận</th><th>Người giao</th><th>Deadline</th>
@@ -111,8 +114,8 @@ const scopeText = {
               <span v-if="p.isOverdue" class="badge badge-red" style="margin-left: 4px">Quá hạn</span>
             </td>
             <td>
-              <div class="progress"><div :style="{ width: percent(p) + '%' }" /></div>
-              <div class="small muted" style="margin-top: 4px">
+              <TaskStrip :total="p.totalTasks" :done="p.completedTasks" :overdue="p.overdueTasks" />
+              <div class="small muted" style="margin-top: 6px">
                 {{ p.completedTasks }}/{{ p.totalTasks }} hoàn thành
                 <span v-if="p.overdueTasks" class="badge badge-red" style="margin-left: 6px">{{ p.overdueTasks }} quá hạn</span>
               </div>
@@ -120,16 +123,21 @@ const scopeText = {
             <td><span class="badge" :class="PLAN_STATUS[p.status].cls">{{ PLAN_STATUS[p.status].label }}</span></td>
             <td>{{ formatDate(p.createdAt) }}</td>
           </tr>
-          <tr v-if="!loading && !result.items.length"><td colspan="8" class="empty">Không có kế hoạch đào tạo nào.</td></tr>
         </tbody>
       </table>
+      <EmptyState
+        v-else-if="!loading"
+        icon="clipboard"
+        title="Chưa có kế hoạch đào tạo"
+        :text="filter.status || filter.departmentId || filter.from || filter.to ? 'Thử bỏ bớt bộ lọc.' : auth.canAssignPlans ? 'Bấm Giao kế hoạch mới để giao kế hoạch đầu tiên.' : 'Khi được giao kế hoạch, bạn sẽ thấy ở đây.'"
+      />
     </div>
 
-    <div class="pager">
+    <div v-if="result.total > result.pageSize" class="pager">
       <span class="muted">{{ result.total }} kế hoạch</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" @click="go(filter.page - 1)">‹ Trước</button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" aria-label="Trang trước" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
       <span>{{ filter.page }} / {{ totalPages() }}</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" @click="go(filter.page + 1)">Sau ›</button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" aria-label="Trang sau" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
     </div>
   </div>
 </template>

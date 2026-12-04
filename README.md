@@ -3,6 +3,10 @@
 ASP.NET Core 9 Web API (Clean Architecture) + Vue 3 (Vite).
 Ba phân hệ: **Tài liệu**, **Hồ sơ nhân viên**, **Kế hoạch đào tạo**.
 
+## Giao diện
+
+Bộ giao diện dùng một hệ thống màu và chữ thống nhất (xanh ngọc, font Be Vietnam Pro tải từ Google Fonts; không có mạng sẽ dùng font hệ thống). Hai điểm nhấn: tab Tổng quan / Chuyên môn kiểu bìa kẹp hồ sơ, và **dải tiến độ phân đoạn** (mỗi đoạn là một kế hoạch nhỏ: xanh = xong, đỏ = quá hạn, rỗng = chưa làm). Mỗi loại file có ô màu riêng, các trang có trạng thái rỗng hướng dẫn, và dùng tốt trên điện thoại. Không thêm thư viện giao diện nào.
+
 ## Cấu trúc
 
 ```

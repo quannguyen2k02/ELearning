@@ -5,6 +5,7 @@ import { planApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { endOfDayIso, todayStr } from '../utils/format'
+import Icon from '../components/Icon.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -55,7 +56,7 @@ async function save() {
 <template>
   <div class="page-head">
     <h1>Giao kế hoạch đào tạo</h1>
-    <router-link to="/plans">← Quay lại</router-link>
+    <router-link to="/plans" class="btn-secondary btn-sm"><Icon name="left" :size="15" /> Danh sách kế hoạch</router-link>
   </div>
 
   <form class="card" @submit.prevent="save">
@@ -86,12 +87,12 @@ async function save() {
       <input v-model="t.description" placeholder="Ghi chú (tùy chọn)" maxlength="1000" />
       <input v-model="t.deadline" type="date" :min="todayStr()" :max="form.deadline || undefined" required
              title="Deadline của kế hoạch nhỏ (không vượt quá deadline kế hoạch)" />
-      <button type="button" class="btn-secondary btn-sm" :disabled="form.tasks.length === 1" @click="removeTask(i)">✕</button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="form.tasks.length === 1" title="Xóa dòng" aria-label="Xóa dòng" @click="removeTask(i)"><Icon name="x" :size="15" /></button>
     </div>
-    <button type="button" class="btn-secondary btn-sm" @click="addTask">+ Thêm kế hoạch nhỏ</button>
+    <button type="button" class="btn-secondary btn-sm" @click="addTask"><Icon name="plus" :size="15" /> Thêm kế hoạch nhỏ</button>
 
     <div class="modal-foot">
-      <router-link to="/plans" class="btn-secondary" style="padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 8px; color: inherit">Hủy</router-link>
+      <router-link to="/plans" class="btn-secondary">Hủy</router-link>
       <button class="btn" :disabled="saving">{{ saving ? 'Đang lưu...' : 'Giao kế hoạch' }}</button>
     </div>
   </form>
