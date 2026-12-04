@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { planApi, employeeApi } from '../api'
+import { planApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { endOfDayIso, todayStr } from '../utils/format'
@@ -20,8 +20,8 @@ const form = reactive({
 })
 
 onMounted(async () => {
-  const res = await employeeApi.list({ isActive: true, pageSize: 200 })
-  employees.value = res.items.filter((e) => e.id !== auth.user.id)
+  // Mentor: nhân viên cùng bộ phận; Admin: tất cả
+  employees.value = await planApi.assignees()
 })
 
 const addTask = () => form.tasks.push({ title: '', description: '', deadline: '' })

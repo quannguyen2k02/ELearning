@@ -15,7 +15,8 @@ export const useAuthStore = defineStore('auth', {
     canManageDocuments: (s) => ['Manager', 'Admin'].includes(s.user?.role),
     // Mentor & Admin được giao kế hoạch đào tạo
     canAssignPlans: (s) => ['Mentor', 'Admin'].includes(s.user?.role),
-    canViewEmployees: (s) => ['Admin', 'Manager', 'Mentor'].includes(s.user?.role)
+    canViewEmployees: (s) => ['Admin', 'Manager'].includes(s.user?.role),
+    canViewDepartments: (s) => s.user?.role === 'Admin'
   },
   actions: {
     async login(employeeCode, password) {

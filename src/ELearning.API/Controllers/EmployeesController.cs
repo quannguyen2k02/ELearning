@@ -8,7 +8,7 @@ namespace ELearning.API.Controllers;
 
 [ApiController]
 [Route("api/employees")]
-[Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Manager},{AppRoles.Mentor}")]
+[Authorize(Roles = $"{AppRoles.Admin},{AppRoles.Manager}")]
 public class EmployeesController : ControllerBase
 {
     private readonly IEmployeeService _service;

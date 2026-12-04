@@ -41,7 +41,8 @@ watch(() => filter.keyword, () => {
 watch(() => [filter.departmentId, filter.kind], () => { filter.page = 1; load() })
 
 onMounted(async () => {
-  departments.value = await departmentApi.list()
+  // Chỉ Admin được xem danh sách bộ phận; vai trò khác bị giới hạn ở bộ phận của mình.
+  if (auth.canViewDepartments) departments.value = await departmentApi.list()
   load()
 })
 
@@ -66,7 +67,12 @@ const progress = ref(0)
 const uploadError = ref('')
 
 function openUpload() {
-  Object.assign(form, { title: '', description: '', departmentId: filter.departmentId || '', file: null })
+  Object.assign(form, {
+    title: '',
+    description: '',
+    departmentId: auth.isAdmin ? filter.departmentId || '' : auth.user.departmentId,
+    file: null
+  })
   uploadError.value = ''
   progress.value = 0
   showUpload.value = true
@@ -119,7 +125,8 @@ async function remove(doc) {
   <div class="card">
     <div class="toolbar">
       <input v-model="filter.keyword" placeholder="Tìm theo tên hoặc mã tài liệu (VD: DOC-000001)" style="min-width: 320px; flex: 1" />
-      <select v-model="filter.departmentId">
+      <span v-if="!auth.isAdmin" class="badge badge-blue">Bộ phận: {{ auth.user.departmentName }}</span>
+      <select v-if="auth.isAdmin" v-model="filter.departmentId">
         <option value="">Tất cả bộ phận</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
@@ -188,7 +195,11 @@ async function remove(doc) {
         <input v-model="form.title" required maxlength="300" />
         <div class="muted small">Hệ thống sẽ tự gắn thêm ngày đẩy lên và cấp mã tài liệu mới.</div>
       </div>
-      <div class="field">
+      <div v-if="!auth.isAdmin" class="field">
+        <label>Bộ phận</label>
+        <input :value="auth.user.departmentName" disabled />
+      </div>
+      <div v-else class="field">
         <label>Bộ phận</label>
         <select v-model="form.departmentId" required>
           <option value="" disabled>-- Chọn bộ phận --</option>

@@ -22,6 +22,7 @@ public record TrainingPlanSummaryDto(
     int EmployeeId,
     string EmployeeCode,
     string EmployeeName,
+    string DepartmentName,
     int MentorId,
     string MentorName,
     PlanStatus Status,
@@ -38,6 +39,7 @@ public record TrainingPlanDetailDto(
     int EmployeeId,
     string EmployeeCode,
     string EmployeeName,
+    string DepartmentName,
     int MentorId,
     string MentorName,
     PlanStatus Status,
@@ -45,6 +47,9 @@ public record TrainingPlanDetailDto(
     DateTime CreatedAt,
     DateTime? EvaluatedAt,
     List<TrainingTaskDto> Tasks);
+
+/// <summary>Nhân viên có thể được giao kế hoạch (dùng cho dropdown khi tạo kế hoạch).</summary>
+public record AssigneeDto(int Id, string EmployeeCode, string FullName, Role Role, string DepartmentName);
 
 public class CreateTaskRequest
 {
@@ -82,18 +87,30 @@ public class TrainingPlanQuery
 {
     public PlanStatus? Status { get; set; }
     public int? EmployeeId { get; set; }
+
+    /// <summary>Chỉ Admin được lọc theo bộ phận (vai trò khác tự bị giới hạn theo quyền xem).</summary>
+    public int? DepartmentId { get; set; }
+
+    /// <summary>Lọc theo ngày giao kế hoạch: từ ... đến ... (bao gồm cả hai đầu).</summary>
+    public DateTime? From { get; set; }
+    public DateTime? To { get; set; }
+
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
 }
 
 public static class TrainingPlanMapper
 {
     public static TrainingPlanSummaryDto ToSummary(TrainingPlan p, DateTime now) => new(
         p.Id, p.Title, p.EmployeeId, p.Employee.EmployeeCode, p.Employee.FullName,
+        p.Employee.Department?.Name ?? "",
         p.MentorId, p.Mentor.FullName, p.Status,
         p.Tasks.Count, p.Tasks.Count(t => t.IsCompleted), p.Tasks.Count(t => t.IsOverdue(now)),
         p.CreatedAt, p.EvaluatedAt);
 
     public static TrainingPlanDetailDto ToDetail(TrainingPlan p, DateTime now) => new(
         p.Id, p.Title, p.Description, p.EmployeeId, p.Employee.EmployeeCode, p.Employee.FullName,
+        p.Employee.Department?.Name ?? "",
         p.MentorId, p.Mentor.FullName, p.Status, p.EvaluationComment, p.CreatedAt, p.EvaluatedAt,
         p.Tasks.OrderBy(t => t.Id).Select(t => new TrainingTaskDto(
             t.Id, t.Title, t.Description, t.Deadline, t.IsCompleted, t.CompletedAt, t.IsOverdue(now),

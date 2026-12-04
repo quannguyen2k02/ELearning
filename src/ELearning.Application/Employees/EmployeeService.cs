@@ -3,6 +3,7 @@ using ELearning.Application.Common.Interfaces;
 using ELearning.Application.Common.Models;
 using ELearning.Domain.Common;
 using ELearning.Domain.Entities;
+using ELearning.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace ELearning.Application.Employees;
@@ -37,6 +38,13 @@ public class EmployeeService : IEmployeeService
 
         var query = _db.Employees.AsNoTracking().Include(e => e.Department).AsQueryable();
 
+        // Manager chỉ xem nhân viên của bộ phận mình; Admin xem tất cả.
+        if (_user.Role != Role.Admin)
+        {
+            var dept = _user.DepartmentId;
+            query = query.Where(e => e.DepartmentId == dept);
+        }
+
         if (!string.IsNullOrWhiteSpace(q.Keyword))
         {
             var pattern = $"%{q.Keyword.Trim()}%";
@@ -59,6 +67,8 @@ public class EmployeeService : IEmployeeService
         var e = await _db.Employees.AsNoTracking().Include(x => x.Department)
             .FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new NotFoundException("Không tìm thấy nhân viên.");
+        if (_user.Role != Role.Admin && e.DepartmentId != _user.DepartmentId)
+            throw new NotFoundException("Không tìm thấy nhân viên.");
         return EmployeeMapper.ToDto(e);
     }
 
