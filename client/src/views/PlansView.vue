@@ -93,16 +93,23 @@ const scopeText = {
       <table>
         <thead>
           <tr>
-            <th>Kế hoạch</th><th>Nhân viên</th><th>Bộ phận</th><th>Mentor</th>
+            <th>Kế hoạch</th><th>Nhân viên</th><th>Bộ phận</th><th>Mentor</th><th>Deadline</th>
             <th style="width: 190px">Tiến độ</th><th>Trạng thái</th><th>Ngày giao</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="p in result.items" :key="p.id">
-            <td><router-link :to="`/plans/${p.id}`"><strong>{{ p.title }}</strong></router-link></td>
+            <td>
+              <router-link :to="`/plans/${p.id}`"><strong>{{ p.title }}</strong></router-link>
+              <span v-if="p.employeeId === auth.user.id && p.status === 'InProgress'" class="dot-red" title="Chưa hoàn thành" />
+            </td>
             <td>{{ p.employeeName }} <span class="muted small mono">{{ p.employeeCode }}</span></td>
             <td>{{ p.departmentName }}</td>
             <td>{{ p.mentorName }}</td>
+            <td>
+              {{ formatDate(p.deadline) }}
+              <span v-if="p.isOverdue" class="badge badge-red" style="margin-left: 4px">Quá hạn</span>
+            </td>
             <td>
               <div class="progress"><div :style="{ width: percent(p) + '%' }" /></div>
               <div class="small muted" style="margin-top: 4px">
@@ -113,7 +120,7 @@ const scopeText = {
             <td><span class="badge" :class="PLAN_STATUS[p.status].cls">{{ PLAN_STATUS[p.status].label }}</span></td>
             <td>{{ formatDate(p.createdAt) }}</td>
           </tr>
-          <tr v-if="!loading && !result.items.length"><td colspan="7" class="empty">Không có kế hoạch đào tạo nào.</td></tr>
+          <tr v-if="!loading && !result.items.length"><td colspan="8" class="empty">Không có kế hoạch đào tạo nào.</td></tr>
         </tbody>
       </table>
     </div>

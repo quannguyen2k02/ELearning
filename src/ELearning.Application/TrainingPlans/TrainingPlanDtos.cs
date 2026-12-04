@@ -25,6 +25,8 @@ public record TrainingPlanSummaryDto(
     string DepartmentName,
     int MentorId,
     string MentorName,
+    DateTime Deadline,
+    bool IsOverdue,
     PlanStatus Status,
     int TotalTasks,
     int CompletedTasks,
@@ -42,11 +44,17 @@ public record TrainingPlanDetailDto(
     string DepartmentName,
     int MentorId,
     string MentorName,
+    DateTime Deadline,
+    bool IsOverdue,
     PlanStatus Status,
     string? EvaluationComment,
     DateTime CreatedAt,
     DateTime? EvaluatedAt,
+    List<DeadlineChangeDto> DeadlineChanges,
     List<TrainingTaskDto> Tasks);
+
+/// <summary>Dữ liệu cho chấm đỏ thông báo của nhân viên được giao kế hoạch.</summary>
+public record PlanNotificationDto(int PendingPlans, int OverduePlans, int OverdueTasks);
 
 /// <summary>Nhân viên có thể được giao kế hoạch (dùng cho dropdown khi tạo kế hoạch).</summary>
 public record AssigneeDto(int Id, string EmployeeCode, string FullName, Role Role, string DepartmentName);
@@ -63,6 +71,9 @@ public class CreateTrainingPlanRequest
     [Required, MaxLength(300)] public string Title { get; set; } = "";
     [MaxLength(2000)] public string? Description { get; set; }
     public int EmployeeId { get; set; }
+
+    /// <summary>Deadline (D.D) của cả kế hoạch; deadline các kế hoạch nhỏ không được vượt quá.</summary>
+    public DateTime Deadline { get; set; }
     [Required, MinLength(1)] public List<CreateTaskRequest> Tasks { get; set; } = new();
 }
 
@@ -104,14 +115,17 @@ public static class TrainingPlanMapper
     public static TrainingPlanSummaryDto ToSummary(TrainingPlan p, DateTime now) => new(
         p.Id, p.Title, p.EmployeeId, p.Employee.EmployeeCode, p.Employee.FullName,
         p.Employee.Department?.Name ?? "",
-        p.MentorId, p.Mentor.FullName, p.Status,
+        p.MentorId, p.Mentor.FullName, p.Deadline, p.IsOverdue(now), p.Status,
         p.Tasks.Count, p.Tasks.Count(t => t.IsCompleted), p.Tasks.Count(t => t.IsOverdue(now)),
         p.CreatedAt, p.EvaluatedAt);
 
     public static TrainingPlanDetailDto ToDetail(TrainingPlan p, DateTime now) => new(
         p.Id, p.Title, p.Description, p.EmployeeId, p.Employee.EmployeeCode, p.Employee.FullName,
         p.Employee.Department?.Name ?? "",
-        p.MentorId, p.Mentor.FullName, p.Status, p.EvaluationComment, p.CreatedAt, p.EvaluatedAt,
+        p.MentorId, p.Mentor.FullName, p.Deadline, p.IsOverdue(now), p.Status, p.EvaluationComment,
+        p.CreatedAt, p.EvaluatedAt,
+        p.DeadlineChanges.OrderBy(c => c.ChangedAt)
+            .Select(c => new DeadlineChangeDto(c.OldDeadline, c.NewDeadline, c.ChangedAt, c.Reason)).ToList(),
         p.Tasks.OrderBy(t => t.Id).Select(t => new TrainingTaskDto(
             t.Id, t.Title, t.Description, t.Deadline, t.IsCompleted, t.CompletedAt, t.IsOverdue(now),
             t.DeadlineChanges.OrderBy(c => c.ChangedAt)

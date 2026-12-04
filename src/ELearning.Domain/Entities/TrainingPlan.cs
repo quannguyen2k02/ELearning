@@ -3,17 +3,25 @@ using ELearning.Domain.Enums;
 
 namespace ELearning.Domain.Entities;
 
-/// <summary>Kế hoạch đào tạo do mentor giao cho nhân viên, gồm nhiều kế hoạch nhỏ (TrainingTask) mỗi cái có deadline.</summary>
+/// <summary>
+/// Kế hoạch đào tạo do mentor giao cho nhân viên. Có deadline riêng (kế hoạch lớn) và gồm nhiều
+/// kế hoạch nhỏ (TrainingTask), mỗi kế hoạch nhỏ có deadline không vượt quá deadline kế hoạch lớn.
+/// </summary>
 public class TrainingPlan
 {
     private TrainingPlan() { } // EF Core
 
-    public TrainingPlan(string title, string? description, int employeeId, int mentorId, DateTime nowUtc)
+    public TrainingPlan(string title, string? description, int employeeId, int mentorId,
+        DateTime deadlineUtc, DateTime nowUtc)
     {
+        if (deadlineUtc <= nowUtc)
+            throw new DomainException("Deadline của kế hoạch phải ở tương lai.");
+
         Title = title;
         Description = description;
         EmployeeId = employeeId;
         MentorId = mentorId;
+        Deadline = deadlineUtc;
         CreatedAt = nowUtc;
         Status = PlanStatus.InProgress;
     }
@@ -28,20 +36,29 @@ public class TrainingPlan
     public int MentorId { get; private set; }
     public Employee Mentor { get; private set; } = null!;
 
+    /// <summary>Deadline (D.D) của kế hoạch lớn.</summary>
+    public DateTime Deadline { get; private set; }
+
     public PlanStatus Status { get; private set; }
     public string? EvaluationComment { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? EvaluatedAt { get; private set; }
 
     public ICollection<TrainingTask> Tasks { get; private set; } = new List<TrainingTask>();
+    public ICollection<PlanDeadlineChange> DeadlineChanges { get; private set; } = new List<PlanDeadlineChange>();
 
     public bool IsEvaluated => Status is PlanStatus.Passed or PlanStatus.Failed;
+
+    /// <summary>Kế hoạch quá hạn: vẫn còn việc chưa xong mà đã qua deadline.</summary>
+    public bool IsOverdue(DateTime nowUtc) => Status == PlanStatus.InProgress && Deadline < nowUtc;
 
     public TrainingTask AddTask(string title, string? description, DateTime deadlineUtc, DateTime nowUtc)
     {
         EnsureNotEvaluated();
         if (deadlineUtc <= nowUtc)
             throw new DomainException("Deadline phải ở tương lai.");
+        if (deadlineUtc > Deadline)
+            throw new DomainException("Deadline của kế hoạch nhỏ không được vượt quá deadline của kế hoạch lớn.");
 
         var task = new TrainingTask(title, description, deadlineUtc);
         Tasks.Add(task);
@@ -63,7 +80,31 @@ public class TrainingPlan
     public void ExtendTaskDeadline(int taskId, DateTime newDeadlineUtc, int changedById, string? reason, DateTime nowUtc)
     {
         EnsureNotEvaluated();
-        FindTask(taskId).ExtendDeadline(newDeadlineUtc, changedById, reason, nowUtc);
+        var task = FindTask(taskId);
+        if (newDeadlineUtc > Deadline)
+            throw new DomainException(
+                "Deadline mới vượt quá deadline của kế hoạch lớn. Hãy gia hạn kế hoạch lớn trước.");
+        task.ExtendDeadline(newDeadlineUtc, changedById, reason, nowUtc);
+    }
+
+    /// <summary>Mentor gia hạn deadline của kế hoạch lớn (chỉ được lùi ra xa hơn, trước khi đánh giá).</summary>
+    public void ExtendDeadline(DateTime newDeadlineUtc, int changedById, string? reason, DateTime nowUtc)
+    {
+        EnsureNotEvaluated();
+        if (newDeadlineUtc <= nowUtc)
+            throw new DomainException("Deadline mới phải ở tương lai.");
+        if (newDeadlineUtc <= Deadline)
+            throw new DomainException("Deadline mới phải sau deadline hiện tại của kế hoạch.");
+
+        DeadlineChanges.Add(new PlanDeadlineChange
+        {
+            OldDeadline = Deadline,
+            NewDeadline = newDeadlineUtc,
+            ChangedById = changedById,
+            ChangedAt = nowUtc,
+            Reason = reason
+        });
+        Deadline = newDeadlineUtc;
     }
 
     /// <summary>Mentor đánh giá Pass / Fail sau khi mọi kế hoạch nhỏ hoàn thành.</summary>

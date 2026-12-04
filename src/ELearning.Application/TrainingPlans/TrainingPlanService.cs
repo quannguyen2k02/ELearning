@@ -12,6 +12,8 @@ public interface ITrainingPlanService
 {
     Task<PagedResult<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery query, CancellationToken ct);
     Task<List<AssigneeDto>> ListAssigneesAsync(CancellationToken ct);
+    Task<PlanNotificationDto> GetNotificationsAsync(CancellationToken ct);
+    Task<TrainingPlanDetailDto> ExtendPlanDeadlineAsync(int planId, ExtendDeadlineRequest request, CancellationToken ct);
     Task<TrainingPlanDetailDto> GetAsync(int id, CancellationToken ct);
     Task<TrainingPlanDetailDto> CreateAsync(CreateTrainingPlanRequest request, CancellationToken ct);
     Task<TrainingPlanDetailDto> SetTaskCompletionAsync(int planId, int taskId, bool completed, CancellationToken ct);
@@ -52,7 +54,8 @@ public class TrainingPlanService : ITrainingPlanService
     private static IQueryable<TrainingPlan> WithDetails(IQueryable<TrainingPlan> q) =>
         q.Include(p => p.Employee).ThenInclude(e => e.Department)
          .Include(p => p.Mentor)
-         .Include(p => p.Tasks).ThenInclude(t => t.DeadlineChanges);
+         .Include(p => p.Tasks).ThenInclude(t => t.DeadlineChanges)
+         .Include(p => p.DeadlineChanges);
 
     public async Task<PagedResult<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery q, CancellationToken ct)
     {
@@ -110,6 +113,31 @@ public class TrainingPlanService : ITrainingPlanService
         return items.Select(e => new AssigneeDto(e.Id, e.EmployeeCode, e.FullName, e.Role, e.Department.Name)).ToList();
     }
 
+    // Chấm đỏ: nhân viên có kế hoạch được giao mà chưa hoàn thành (kể cả đã quá hạn).
+    public async Task<PlanNotificationDto> GetNotificationsAsync(CancellationToken ct)
+    {
+        var me = _user.Id;
+        var plans = await _db.TrainingPlans.AsNoTracking().Include(p => p.Tasks)
+            .Where(p => p.EmployeeId == me && p.Status == PlanStatus.InProgress)
+            .ToListAsync(ct);
+
+        var now = DateTime.UtcNow;
+        var overduePlans = plans.Count(p => p.IsOverdue(now) || p.Tasks.Any(t => t.IsOverdue(now)));
+        var overdueTasks = plans.Sum(p => p.Tasks.Count(t => t.IsOverdue(now)));
+        return new PlanNotificationDto(plans.Count, overduePlans, overdueTasks);
+    }
+
+    public async Task<TrainingPlanDetailDto> ExtendPlanDeadlineAsync(int planId, ExtendDeadlineRequest r, CancellationToken ct)
+    {
+        var plan = await LoadTrackedAsync(planId, ct);
+        EnsureMentorOrAdmin(plan);
+
+        var now = DateTime.UtcNow;
+        plan.ExtendDeadline(r.NewDeadline.ToUniversalTime(), _user.Id, r.Reason, now);
+        await _db.SaveChangesAsync(ct);
+        return TrainingPlanMapper.ToDetail(plan, now);
+    }
+
     public async Task<TrainingPlanDetailDto> GetAsync(int id, CancellationToken ct)
     {
         var plan = await Visible(WithDetails(_db.TrainingPlans.AsNoTracking()))
@@ -130,7 +158,7 @@ public class TrainingPlanService : ITrainingPlanService
             throw new ForbiddenException("Bạn chỉ được giao kế hoạch cho nhân viên cùng bộ phận.");
 
         var now = DateTime.UtcNow;
-        var plan = new TrainingPlan(r.Title.Trim(), r.Description, employee.Id, _user.Id, now);
+        var plan = new TrainingPlan(r.Title.Trim(), r.Description, employee.Id, _user.Id, r.Deadline.ToUniversalTime(), now);
         foreach (var t in r.Tasks)
             plan.AddTask(t.Title.Trim(), t.Description, t.Deadline.ToUniversalTime(), now);
 

@@ -61,6 +61,13 @@ export function endOfDayIso(dateStr) {
   return new Date(y, m - 1, d, 23, 59, 59).toISOString()
 }
 
+/** ISO (UTC) -> yyyy-MM-dd theo giờ máy người dùng, dùng cho <input type="date">. */
+export function toDateStr(iso) {
+  const d = new Date(iso)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 export function todayStr() {
   const d = new Date()
   const pad = (n) => String(n).padStart(2, '0')

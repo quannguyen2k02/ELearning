@@ -68,6 +68,8 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasMany(x => x.Tasks).WithOne()
                 .HasForeignKey(t => t.PlanId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(x => x.Tasks).UsePropertyAccessMode(PropertyAccessMode.Property);
+            e.HasMany(x => x.DeadlineChanges).WithOne()
+                .HasForeignKey(c => c.PlanId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<TrainingTask>(e =>
