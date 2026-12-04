@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using ELearning.Application.Common.Models;
 using ELearning.Application.Documents;
 using ELearning.Domain.Common;
+using ELearning.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +13,9 @@ public class UploadDocumentForm
     [Required, MaxLength(300)] public string Title { get; set; } = "";
     [MaxLength(2000)] public string? Description { get; set; }
     [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn bộ phận.")] public int DepartmentId { get; set; }
+
+    /// <summary>Overview (tổng quan) hoặc Professional (chuyên môn).</summary>
+    public DocumentCategory Category { get; set; } = DocumentCategory.Overview;
     [Required] public IFormFile File { get; set; } = null!;
 }
 
@@ -40,7 +44,7 @@ public class DocumentsController : ControllerBase
     {
         await using var stream = form.File.OpenReadStream();
         var result = await _service.UploadAsync(
-            new UploadDocumentCommand(form.Title, form.Description, form.DepartmentId,
+            new UploadDocumentCommand(form.Title, form.Description, form.DepartmentId, form.Category,
                 form.File.FileName, form.File.Length, stream), ct);
         return CreatedAtAction(nameof(Get), new { id = result.Id }, result);
     }

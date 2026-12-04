@@ -53,6 +53,7 @@ public class DocumentService : IDocumentService
         }
         if (_user.Role == Role.Admin && q.DepartmentId.HasValue) query = query.Where(d => d.DepartmentId == q.DepartmentId);
         if (q.Kind.HasValue) query = query.Where(d => d.Kind == q.Kind);
+        if (q.Category.HasValue) query = query.Where(d => d.Category == q.Category);
 
         var total = await query.CountAsync(ct);
         var items = await query.OrderByDescending(d => d.UploadedAt).ThenByDescending(d => d.Id)
@@ -75,6 +76,8 @@ public class DocumentService : IDocumentService
     {
         if (cmd.Length <= 0)
             throw new DomainException("File rỗng.");
+        if (!Enum.IsDefined(cmd.Category))
+            throw new DomainException("Vui lòng chọn loại tài liệu (Tổng quan / Chuyên môn).");
 
         var extension = Path.GetExtension(cmd.FileName);
         if (!FileTypes.TryGet(extension, out var kind, out var contentType))
@@ -105,6 +108,7 @@ public class DocumentService : IDocumentService
             ContentType = contentType,
             FileSize = cmd.Length,
             Kind = kind,
+            Category = cmd.Category,
             DepartmentId = cmd.DepartmentId,
             UploadedById = _user.Id,
             UploadedAt = uploadedAt

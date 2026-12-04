@@ -7,6 +7,8 @@ export const ROLE_LABELS = {
 
 export const GENDER_LABELS = { Unspecified: '—', Male: 'Nam', Female: 'Nữ', Other: 'Khác' }
 
+export const CATEGORY_LABELS = { Overview: 'Tổng quan', Professional: 'Chuyên môn' }
+
 export const KIND_LABELS = {
   Pdf: 'PDF',
   Video: 'Video',
