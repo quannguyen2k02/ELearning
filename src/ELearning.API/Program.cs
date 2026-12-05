@@ -97,15 +97,9 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi(); // /openapi/v1.json
 
-// Phục vụ giao diện Vue đã build (thư mục wwwroot) để IIS chạy chung một site với API
-app.UseDefaultFiles();
-app.UseStaticFiles();
-
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-// Các đường dẫn của SPA (vd /view/5, /plans/3) trả về index.html; riêng /api/* không bị bắt
-app.MapFallbackToFile("{*path:regex(^(?!api/).*$)}", "index.html");
 
 app.Run();
