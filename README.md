@@ -45,6 +45,10 @@ Lần chạy đầu API tự tạo bảng trong MySQL và dữ liệu mẫu. Chu
 | IDL01   | IDL     | Nhân viên thực hiện kế hoạch        |
 | IDL02   | IDL     |                                     |
 
+## Deploy lên IIS
+
+Xem hướng dẫn chi tiết ở [docs/DEPLOY_IIS.md](docs/DEPLOY_IIS.md): script `deploy/publish-iis.ps1` build Vue và publish API thành một thư mục duy nhất; file tài liệu lưu ở `Storage:RootPath` (nên đặt ngoài thư mục website); `web.config` đã nâng giới hạn upload lên 500 MB.
+
 ## Chạy API bằng Docker
 
 ```bash
