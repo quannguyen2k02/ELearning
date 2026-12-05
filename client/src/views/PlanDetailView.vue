@@ -5,6 +5,8 @@ import { planApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { useNotificationStore } from '../stores/notifications'
+import Icon from '../components/Icon.vue'
+import TaskStrip from '../components/TaskStrip.vue'
 import {
   PLAN_STATUS, endOfDayIso, formatDate, formatDateTime, formatSize, toDateStr, todayStr
 } from '../utils/format'
@@ -112,21 +114,21 @@ async function remove() {
 <template>
   <div class="page-head">
     <h1>Chi tiết kế hoạch đào tạo</h1>
-    <router-link to="/plans">← Quay lại</router-link>
+    <router-link to="/plans" class="btn-secondary btn-sm"><Icon name="left" :size="15" /> Danh sách kế hoạch</router-link>
   </div>
 
   <div v-if="error" class="alert alert-error">{{ error }}</div>
 
   <template v-if="plan">
     <div class="card">
-      <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">
         <div>
           <h2 style="font-size: 20px">{{ plan.title }}</h2>
           <div v-if="plan.description" class="muted">{{ plan.description }}</div>
         </div>
         <div><span class="badge" :class="PLAN_STATUS[plan.status].cls">{{ PLAN_STATUS[plan.status].label }}</span></div>
       </div>
-      <div class="grid-2" style="margin-top: 14px">
+      <div class="grid-2 facts" style="margin-top: 14px">
         <div><span class="muted">Nhân viên:</span> <strong>{{ plan.employeeName }}</strong> <span class="mono muted">{{ plan.employeeCode }}</span></div>
         <div><span class="muted">Bộ phận:</span> <strong>{{ plan.departmentName }}</strong></div>
         <div><span class="muted">Người giao:</span> <strong>{{ plan.mentorName }}</strong></div>
@@ -137,8 +139,10 @@ async function remove() {
         <div><span class="muted">Ngày giao:</span> {{ formatDate(plan.createdAt) }}</div>
         <div v-if="plan.evaluatedAt"><span class="muted">Ngày đánh giá:</span> {{ formatDate(plan.evaluatedAt) }}</div>
       </div>
-      <div class="progress" style="margin-top: 14px"><div :style="{ width: percent + '%' }" /></div>
-      <div class="small muted" style="margin-top: 4px">{{ percent }}% hoàn thành</div>
+      <TaskStrip class="lg" style="margin-top: 20px" :items="plan.tasks" />
+      <div class="small muted" style="margin-top: 8px">
+        {{ plan.tasks.filter((t) => t.isCompleted).length }} trên {{ plan.tasks.length }} kế hoạch nhỏ đã hoàn thành ({{ percent }}%)
+      </div>
 
       <ul v-if="plan.deadlineChanges.length" class="history">
         <li v-for="(c, i) in plan.deadlineChanges" :key="i">
@@ -158,7 +162,7 @@ async function remove() {
 
     <div class="card">
       <h2>Các kế hoạch nhỏ</h2>
-      <div v-for="t in plan.tasks" :key="t.id" class="task" :class="{ done: t.isCompleted }">
+      <div v-for="t in plan.tasks" :key="t.id" class="task" :class="{ done: t.isCompleted, late: t.isOverdue }">
         <input
           type="checkbox"
           :checked="t.isCompleted"
@@ -186,10 +190,10 @@ async function remove() {
           <div v-if="t.completionNote" class="note-box">{{ t.completionNote }}</div>
           <ul v-if="t.attachments.length" class="attachments">
             <li v-for="a in t.attachments" :key="a.id">
-              📎
+              <Icon name="paperclip" :size="15" />
               <a :href="planApi.attachmentUrl(plan.id, t.id, a.id)" target="_blank" rel="noopener">{{ a.fileName }}</a>
               <span class="muted">({{ formatSize(a.fileSize) }})</span>
-              <button v-if="isAssignee && !evaluated" class="link-btn" title="Xóa tệp" @click="removeAttachment(t, a)">✕</button>
+              <button v-if="isAssignee && !evaluated" class="link-btn" title="Xóa tệp" aria-label="Xóa tệp" @click="removeAttachment(t, a)"><Icon name="x" :size="14" /></button>
             </li>
           </ul>
 
@@ -234,8 +238,8 @@ async function remove() {
       <div class="alert alert-info">Nhân viên đã hoàn thành tất cả kế hoạch nhỏ. Hãy đánh giá Pass hoặc Fail.</div>
       <div class="field"><label>Nhận xét</label><textarea v-model="evalComment" maxlength="2000" /></div>
       <div class="actions">
-        <button class="btn-success" :disabled="busy" @click="evaluate(true)">✔ Pass</button>
-        <button class="btn-danger" :disabled="busy" @click="evaluate(false)">✘ Fail</button>
+        <button class="btn-success" :disabled="busy" @click="evaluate(true)"><Icon name="check" :size="16" /> Pass</button>
+        <button class="btn-danger" :disabled="busy" @click="evaluate(false)"><Icon name="x" :size="16" /> Fail</button>
       </div>
     </div>
 
@@ -246,7 +250,7 @@ async function remove() {
     </div>
 
     <div v-if="canManage" style="text-align: right">
-      <button class="btn-danger btn-sm" @click="remove">Xóa kế hoạch</button>
+      <button class="btn-danger btn-sm" @click="remove"><Icon name="trash" :size="15" /> Xóa kế hoạch</button>
     </div>
   </template>
 </template>

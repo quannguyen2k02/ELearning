@@ -75,3 +75,18 @@ export function todayStr() {
   const pad = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+
+/** Chữ cái đầu của tên (tối đa 2) cho avatar. */
+export function initials(name) {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return '?'
+  const first = parts[0][0]
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : ''
+  return (first + last).toUpperCase()
+}
+
+/** Đuôi file (viết hoa, tối đa 4 ký tự) cho ô loại file. */
+export function fileExt(fileName) {
+  const i = (fileName || '').lastIndexOf('.')
+  return i < 0 ? 'FILE' : fileName.slice(i + 1).toUpperCase().slice(0, 4)
+}

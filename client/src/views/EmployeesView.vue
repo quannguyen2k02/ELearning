@@ -3,8 +3,10 @@ import { ref, reactive, onMounted, watch } from 'vue'
 import { employeeApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
-import { GENDER_LABELS, ROLE_LABELS, formatDate } from '../utils/format'
+import { GENDER_LABELS, ROLE_LABELS, formatDate, initials } from '../utils/format'
 import Modal from '../components/Modal.vue'
+import Icon from '../components/Icon.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const auth = useAuthStore()
 const departments = ref([])
@@ -91,14 +93,19 @@ async function resetPassword(e) {
 
 <template>
   <div class="page-head">
-    <h1>Hồ sơ nhân viên</h1>
-    <button v-if="auth.isAdmin" class="btn" @click="openForm()">+ Thêm nhân viên</button>
+    <div>
+      <h1>Hồ sơ nhân viên</h1>
+      <div class="page-sub">{{ auth.isAdmin ? 'Nhân viên của tất cả bộ phận' : `Nhân viên bộ phận ${auth.user.departmentName}` }}</div>
+    </div>
+    <button v-if="auth.isAdmin" class="btn" @click="openForm()"><Icon name="plus" :size="16" /> Thêm nhân viên</button>
   </div>
 
   <div class="card">
     <div class="toolbar">
-      <input v-model="filter.keyword" placeholder="Tìm theo tên hoặc mã nhân viên" style="min-width: 280px; flex: 1" />
-      <span v-if="!auth.isAdmin" class="badge badge-blue">Bộ phận: {{ auth.user.departmentName }}</span>
+      <div class="search">
+        <Icon name="search" :size="16" />
+        <input v-model="filter.keyword" placeholder="Tìm theo tên hoặc mã nhân viên" aria-label="Tìm nhân viên" />
+      </div>
       <select v-if="auth.isAdmin" v-model="filter.departmentId">
         <option value="">Tất cả bộ phận</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
@@ -112,16 +119,21 @@ async function resetPassword(e) {
     <div v-if="error" class="alert alert-error">{{ error }}</div>
 
     <div class="table-wrap">
-      <table>
+      <table v-if="result.items.length">
         <thead>
           <tr><th>Mã NV</th><th>Họ tên</th><th>Bộ phận</th><th>Chức vụ</th><th>Liên hệ</th><th>Ngày sinh</th><th>Trạng thái</th><th v-if="auth.isAdmin"></th></tr>
         </thead>
         <tbody>
           <tr v-for="e in result.items" :key="e.id">
-            <td class="mono">{{ e.employeeCode }}</td>
+            <td><span class="code-tag">{{ e.employeeCode }}</span></td>
             <td>
-              <strong>{{ e.fullName }}</strong>
-              <div class="muted small">{{ GENDER_LABELS[e.gender] }}<span v-if="e.address"> · {{ e.address }}</span></div>
+              <div class="person">
+                <span class="avatar">{{ initials(e.fullName) }}</span>
+                <div>
+                  <strong>{{ e.fullName }}</strong>
+                  <div class="muted small">{{ GENDER_LABELS[e.gender] }}<template v-if="e.address">, {{ e.address }}</template></div>
+                </div>
+              </div>
             </td>
             <td>{{ e.departmentName }}</td>
             <td><span class="badge badge-blue">{{ e.role }}</span></td>
@@ -141,16 +153,16 @@ async function resetPassword(e) {
               </div>
             </td>
           </tr>
-          <tr v-if="!result.items.length"><td colspan="8" class="empty">Không có nhân viên nào.</td></tr>
         </tbody>
       </table>
+      <EmptyState v-else icon="users" title="Không tìm thấy nhân viên" text="Thử từ khóa khác hoặc bỏ bộ lọc." />
     </div>
 
-    <div class="pager">
+    <div v-if="result.total > result.pageSize" class="pager">
       <span class="muted">{{ result.total }} nhân viên</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" @click="go(filter.page - 1)">‹ Trước</button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" aria-label="Trang trước" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
       <span>{{ filter.page }} / {{ totalPages() }}</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" @click="go(filter.page + 1)">Sau ›</button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" aria-label="Trang sau" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
     </div>
   </div>
 

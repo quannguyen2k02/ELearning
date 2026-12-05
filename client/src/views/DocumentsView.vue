@@ -4,8 +4,10 @@ import { useRouter } from 'vue-router'
 import { documentApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
-import { CATEGORY_LABELS, KIND_LABELS, formatDateTime, formatSize } from '../utils/format'
+import { CATEGORY_LABELS, KIND_LABELS, fileExt, formatDateTime, formatSize } from '../utils/format'
 import Modal from '../components/Modal.vue'
+import Icon from '../components/Icon.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -122,81 +124,99 @@ async function remove(doc) {
 
 <template>
   <div class="page-head">
-    <h1>Tài liệu</h1>
-    <button v-if="auth.canManageDocuments" class="btn" @click="openUpload">+ Thêm tài liệu</button>
+    <div>
+      <h1>Tài liệu</h1>
+      <div class="page-sub">
+        {{ auth.isAdmin ? 'Tài liệu của tất cả bộ phận' : `Tài liệu nội bộ bộ phận ${auth.user.departmentName}` }}
+      </div>
+    </div>
+    <button v-if="auth.canManageDocuments" class="btn" @click="openUpload"><Icon name="upload" :size="16" /> Thêm tài liệu</button>
   </div>
 
-  <div class="tabs">
-    <button v-for="(label, key) in CATEGORY_LABELS" :key="key" :class="{ active: filter.category === key }" @click="filter.category = key">
+  <div class="tabs" role="tablist">
+    <button
+      v-for="(label, key) in CATEGORY_LABELS" :key="key" role="tab" :aria-selected="filter.category === key"
+      :class="{ active: filter.category === key }" @click="filter.category = key"
+    >
       {{ label }}
     </button>
   </div>
 
   <div class="card">
     <div class="toolbar">
-      <input
-        v-model="filter.keyword"
-        :placeholder="`Tra cứu tài liệu ${CATEGORY_LABELS[filter.category].toLowerCase()} theo tên hoặc mã (VD: DOC-000001)`"
-        style="min-width: 320px; flex: 1"
-      />
-      <span v-if="!auth.isAdmin" class="badge badge-blue">Bộ phận: {{ auth.user.departmentName }}</span>
-      <select v-if="auth.isAdmin" v-model="filter.departmentId">
+      <div class="search">
+        <Icon name="search" :size="16" />
+        <input
+          v-model="filter.keyword"
+          :placeholder="`Tìm tài liệu ${CATEGORY_LABELS[filter.category].toLowerCase()} theo tên hoặc mã, ví dụ DOC-000001`"
+          aria-label="Tìm tài liệu"
+        />
+      </div>
+      <select v-if="auth.isAdmin" v-model="filter.departmentId" aria-label="Lọc theo bộ phận">
         <option value="">Tất cả bộ phận</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
-      <select v-model="filter.kind">
+      <select v-model="filter.kind" aria-label="Lọc theo loại file">
         <option value="">Tất cả loại file</option>
         <option v-for="(label, key) in KIND_LABELS" :key="key" :value="key">{{ label }}</option>
       </select>
     </div>
 
-    <div v-if="error" class="alert alert-error">{{ error }}</div>
+    <div v-if="error" class="alert alert-error" role="alert">{{ error }}</div>
 
     <div class="table-wrap">
-      <table>
+      <table v-if="result.items.length">
         <thead>
           <tr>
-            <th>Mã</th><th>Tên tài liệu</th><th>Bộ phận</th><th>Loại</th><th>Dung lượng</th><th>Người đăng</th><th>Ngày đăng</th><th></th>
+            <th>Mã</th><th>Tên tài liệu</th><th v-if="auth.isAdmin">Bộ phận</th><th>Dung lượng</th><th>Đăng bởi</th><th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="d in result.items" :key="d.id">
-            <td class="mono">{{ d.code }}</td>
+            <td><span class="code-tag">{{ d.code }}</span></td>
             <td>
-              <div>
-                <a v-if="canPreview(d)" :href="viewUrl(d)" target="_blank" rel="noopener"><strong>{{ d.name }}</strong></a>
-                <strong v-else>{{ d.name }}</strong>
+              <div class="doc-cell">
+                <span class="ftile" :class="'ft-' + d.kind.toLowerCase()" :title="KIND_LABELS[d.kind]">{{ fileExt(d.fileName) }}</span>
+                <div style="min-width: 0">
+                  <a v-if="canPreview(d)" class="doc-name" :href="viewUrl(d)" target="_blank" rel="noopener">{{ d.name }}</a>
+                  <span v-else class="doc-name">{{ d.name }}</span>
+                  <div v-if="d.description" class="muted small">{{ d.description }}</div>
+                  <div class="muted small">{{ d.fileName }}</div>
+                </div>
               </div>
-              <div v-if="d.description" class="muted small">{{ d.description }}</div>
-              <div class="muted small">{{ d.fileName }}</div>
             </td>
-            <td>{{ d.departmentName }}</td>
-            <td><span class="badge badge-gray">{{ KIND_LABELS[d.kind] }}</span></td>
-            <td>{{ formatSize(d.fileSize) }}</td>
-            <td>{{ d.uploadedByName }}</td>
-            <td>{{ formatDateTime(d.uploadedAt) }}</td>
+            <td v-if="auth.isAdmin">{{ d.departmentName }}</td>
+            <td class="mono">{{ formatSize(d.fileSize) }}</td>
+            <td>
+              <div>{{ d.uploadedByName }}</div>
+              <div class="muted small">{{ formatDateTime(d.uploadedAt) }}</div>
+            </td>
             <td>
               <div class="actions">
-                <a v-if="canPreview(d)" class="btn btn-sm" style="padding: 4px 10px; border-radius: 8px; color: #fff"
-                   :href="viewUrl(d)" target="_blank" rel="noopener">Xem</a>
-                <a class="btn-secondary btn-sm" style="padding: 4px 10px; border: 1px solid #d1d5db; border-radius: 8px"
-                   :href="documentApi.fileUrl(d.id, true)">Tải về</a>
-                <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" @click="remove(d)">Xóa</button>
+                <a v-if="canPreview(d)" class="btn btn-sm" :href="viewUrl(d)" target="_blank" rel="noopener"><Icon name="eye" :size="15" /> Xem</a>
+                <a class="btn-secondary btn-sm" :href="documentApi.fileUrl(d.id, true)"><Icon name="download" :size="15" /> Tải về</a>
+                <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" title="Xóa tài liệu" aria-label="Xóa tài liệu" @click="remove(d)">
+                  <Icon name="trash" :size="15" />
+                </button>
               </div>
             </td>
-          </tr>
-          <tr v-if="!loading && !result.items.length">
-            <td colspan="8" class="empty">Không có tài liệu {{ CATEGORY_LABELS[filter.category].toLowerCase() }} nào.</td>
           </tr>
         </tbody>
       </table>
+
+      <EmptyState
+        v-else-if="!loading"
+        icon="file"
+        :title="filter.keyword ? 'Không tìm thấy tài liệu phù hợp' : `Chưa có tài liệu ${CATEGORY_LABELS[filter.category].toLowerCase()}`"
+        :text="filter.keyword ? 'Thử từ khóa khác hoặc bỏ bộ lọc.' : auth.canManageDocuments ? 'Bấm Thêm tài liệu để đẩy tài liệu đầu tiên lên.' : ''"
+      />
     </div>
 
-    <div class="pager">
+    <div v-if="result.total > result.pageSize" class="pager">
       <span class="muted">{{ result.total }} tài liệu</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" @click="go(filter.page - 1)">‹ Trước</button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" aria-label="Trang trước" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
       <span>{{ filter.page }} / {{ totalPages() }}</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" @click="go(filter.page + 1)">Sau ›</button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" aria-label="Trang sau" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
     </div>
   </div>
 
@@ -237,7 +257,7 @@ async function remove(doc) {
       <div v-if="uploading" class="progress"><div :style="{ width: progress + '%' }" /></div>
       <div class="modal-foot">
         <button type="button" class="btn-secondary" :disabled="uploading" @click="showUpload = false">Hủy</button>
-        <button class="btn" :disabled="uploading">{{ uploading ? `Đang tải ${progress}%` : 'Đẩy lên' }}</button>
+        <button class="btn" :disabled="uploading">{{ uploading ? `Đang tải ${progress}%` : 'Thêm tài liệu' }}</button>
       </div>
     </form>
   </Modal>

@@ -4,6 +4,8 @@ import { departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import Modal from '../components/Modal.vue'
+import Icon from '../components/Icon.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const auth = useAuthStore()
 const items = ref([])
@@ -43,32 +45,35 @@ async function remove(d) {
 
 <template>
   <div class="page-head">
-    <h1>Bộ phận</h1>
-    <button v-if="auth.isAdmin" class="btn" @click="openForm()">+ Thêm bộ phận</button>
+    <div>
+      <h1>Bộ phận</h1>
+      <div class="page-sub">Quản lý các bộ phận trong công ty</div>
+    </div>
+    <button v-if="auth.isAdmin" class="btn" @click="openForm()"><Icon name="plus" :size="16" /> Thêm bộ phận</button>
   </div>
 
   <div class="card">
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div class="table-wrap">
-      <table>
+      <table v-if="items.length">
         <thead><tr><th>Mã</th><th>Tên bộ phận</th><th>Mô tả</th><th>Nhân viên</th><th>Tài liệu</th><th v-if="auth.isAdmin"></th></tr></thead>
         <tbody>
           <tr v-for="d in items" :key="d.id">
-            <td class="mono">{{ d.code }}</td>
+            <td><span class="code-tag">{{ d.code }}</span></td>
             <td><strong>{{ d.name }}</strong></td>
             <td class="muted">{{ d.description }}</td>
             <td>{{ d.employeeCount }}</td>
             <td>{{ d.documentCount }}</td>
             <td v-if="auth.isAdmin">
               <div class="actions">
-                <button class="btn-secondary btn-sm" @click="openForm(d)">Sửa</button>
-                <button class="btn-danger btn-sm" @click="remove(d)">Xóa</button>
+                <button class="btn-secondary btn-sm" @click="openForm(d)"><Icon name="edit" :size="15" /> Sửa</button>
+                <button class="btn-danger btn-sm" title="Xóa bộ phận" aria-label="Xóa bộ phận" @click="remove(d)"><Icon name="trash" :size="15" /></button>
               </div>
             </td>
           </tr>
-          <tr v-if="!items.length"><td colspan="6" class="empty">Chưa có bộ phận.</td></tr>
         </tbody>
       </table>
+      <EmptyState v-else icon="building" title="Chưa có bộ phận" text="Bấm Thêm bộ phận để tạo bộ phận đầu tiên." />
     </div>
   </div>
 
