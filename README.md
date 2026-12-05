@@ -45,6 +45,12 @@ Lần chạy đầu API tự tạo bảng trong MySQL và dữ liệu mẫu. Chu
 | IDL01   | IDL     | Nhân viên thực hiện kế hoạch        |
 | IDL02   | IDL     |                                     |
 
+## Deploy API lên IIS
+
+- Cài ASP.NET Core Hosting Bundle 9; Application Pool để *No Managed Code*.
+- Đổi thư mục lưu file sang ổ khác: đặt `Storage:RootPath` (ví dụ `E:\\ELearningData\\uploads`) trong `appsettings.Production.json` (mẫu: `src/ELearning.API/appsettings.Production.example.json`), rồi cấp quyền: `icacls "E:\ELearningData" /grant "IIS AppPool\<tên pool>:(OI)(CI)M"`.
+- Giới hạn upload: sửa cả `Upload:MaxFileSizeMb` và `maxAllowedContentLength` (byte) trong `web.config` cho khớp (mặc định 500 MB).
+
 ## Chạy API bằng Docker
 
 ```bash
