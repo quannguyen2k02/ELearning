@@ -49,6 +49,16 @@ Lần chạy đầu API tự tạo bảng trong MySQL và dữ liệu mẫu. Chu
 | IDL01   | IDL     | Nhân viên thực hiện kế hoạch        |
 | IDL02   | IDL     |                                     |
 
+## Đa ngôn ngữ
+
+Giao diện hỗ trợ tiếng Việt, English và 简体中文; đổi ngôn ngữ bằng ô chọn ở thanh bên (hoặc ở trang đăng nhập), lựa chọn được nhớ trong trình duyệt. Chuỗi dịch nằm ở `client/src/i18n/locales/{vi,en,zh}.js`; thêm ngôn ngữ mới bằng cách tạo file cùng bộ khóa và khai báo trong `client/src/i18n/index.js`. Lưu ý: thông báo lỗi do API trả về vẫn bằng tiếng Việt.
+
+## Deploy API lên IIS
+
+- Cài ASP.NET Core Hosting Bundle 9; Application Pool để *No Managed Code*.
+- Đổi thư mục lưu file sang ổ khác: đặt `Storage:RootPath` (ví dụ `E:\\ELearningData\\uploads`) trong `appsettings.Production.json` (mẫu: `src/ELearning.API/appsettings.Production.example.json`), rồi cấp quyền: `icacls "E:\ELearningData" /grant "IIS AppPool\<tên pool>:(OI)(CI)M"`.
+- Giới hạn upload: sửa cả `Upload:MaxFileSizeMb` và `maxAllowedContentLength` (byte) trong `web.config` cho khớp (mặc định 3 GB).
+
 ## Chạy API bằng Docker
 
 ```bash

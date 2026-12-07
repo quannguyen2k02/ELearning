@@ -3,7 +3,8 @@ import { ref, reactive, onMounted, watch } from 'vue'
 import { employeeApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
-import { GENDER_LABELS, ROLE_LABELS, formatDate, initials } from '../utils/format'
+import { GENDER_KEYS, ROLE_KEYS, genderLabel, roleLabel, formatDate, initials } from '../utils/format'
+import { t } from '../i18n'
 import Modal from '../components/Modal.vue'
 import Icon from '../components/Icon.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -79,40 +80,39 @@ async function save() {
 }
 
 async function toggleActive(e) {
-  const action = e.isActive ? 'vô hiệu hóa' : 'kích hoạt lại'
-  if (!confirm(`Bạn muốn ${action} tài khoản ${e.employeeCode}?`)) return
+  if (!confirm(t(e.isActive ? 'emp.confirmDeactivate' : 'emp.confirmActivate', { code: e.employeeCode }))) return
   try { await employeeApi.setActive(e.id, !e.isActive); await load() } catch (err) { error.value = errorMessage(err) }
 }
 
 async function resetPassword(e) {
-  const pwd = prompt(`Nhập mật khẩu mới cho ${e.employeeCode} (tối thiểu 6 ký tự):`)
+  const pwd = prompt(t('emp.promptPassword', { code: e.employeeCode }))
   if (!pwd) return
-  try { await employeeApi.resetPassword(e.id, pwd); alert('Đã đặt lại mật khẩu.') } catch (err) { error.value = errorMessage(err) }
+  try { await employeeApi.resetPassword(e.id, pwd); alert(t('emp.passwordReset')) } catch (err) { error.value = errorMessage(err) }
 }
 </script>
 
 <template>
   <div class="page-head">
     <div>
-      <h1>Hồ sơ nhân viên</h1>
-      <div class="page-sub">{{ auth.isAdmin ? 'Nhân viên của tất cả bộ phận' : `Nhân viên bộ phận ${auth.user.departmentName}` }}</div>
+      <h1>{{ t('emp.title') }}</h1>
+      <div class="page-sub">{{ auth.isAdmin ? t('emp.subAll') : t('emp.subDept', { name: auth.user.departmentName }) }}</div>
     </div>
-    <button v-if="auth.isAdmin" class="btn" @click="openForm()"><Icon name="plus" :size="16" /> Thêm nhân viên</button>
+    <button v-if="auth.isAdmin" class="btn" @click="openForm()"><Icon name="plus" :size="16" /> {{ t('emp.addBtn') }}</button>
   </div>
 
   <div class="card">
     <div class="toolbar">
       <div class="search">
         <Icon name="search" :size="16" />
-        <input v-model="filter.keyword" placeholder="Tìm theo tên hoặc mã nhân viên" aria-label="Tìm nhân viên" />
+        <input v-model="filter.keyword" :placeholder="t('emp.searchPh')" :aria-label="t('emp.searchAria')" />
       </div>
       <select v-if="auth.isAdmin" v-model="filter.departmentId">
-        <option value="">Tất cả bộ phận</option>
+        <option value="">{{ t('common.allDepartments') }}</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
       <select v-model="filter.role">
-        <option value="">Tất cả chức vụ</option>
-        <option v-for="(label, key) in ROLE_LABELS" :key="key" :value="key">{{ label }}</option>
+        <option value="">{{ t('emp.allRoles') }}</option>
+        <option v-for="key in ROLE_KEYS" :key="key" :value="key">{{ roleLabel(key) }}</option>
       </select>
     </div>
 
@@ -121,7 +121,7 @@ async function resetPassword(e) {
     <div class="table-wrap">
       <table v-if="result.items.length">
         <thead>
-          <tr><th>Mã NV</th><th>Họ tên</th><th>Bộ phận</th><th>Chức vụ</th><th>Liên hệ</th><th>Ngày sinh</th><th>Trạng thái</th><th v-if="auth.isAdmin"></th></tr>
+          <tr><th>{{ t('emp.colCode') }}</th><th>{{ t('emp.colName') }}</th><th>{{ t('common.department') }}</th><th>{{ t('emp.colRole') }}</th><th>{{ t('emp.colContact') }}</th><th>{{ t('emp.colDob') }}</th><th>{{ t('emp.colStatus') }}</th><th v-if="auth.isAdmin"></th></tr>
         </thead>
         <tbody>
           <tr v-for="e in result.items" :key="e.id">
@@ -131,76 +131,76 @@ async function resetPassword(e) {
                 <span class="avatar">{{ initials(e.fullName) }}</span>
                 <div>
                   <strong>{{ e.fullName }}</strong>
-                  <div class="muted small">{{ GENDER_LABELS[e.gender] }}<template v-if="e.address">, {{ e.address }}</template></div>
+                  <div class="muted small">{{ genderLabel(e.gender) }}<template v-if="e.address">, {{ e.address }}</template></div>
                 </div>
               </div>
             </td>
             <td>{{ e.departmentName }}</td>
-            <td><span class="badge badge-blue">{{ e.role }}</span></td>
+            <td><span class="badge badge-blue">{{ roleLabel(e.role) }}</span></td>
             <td>
               <div>{{ e.phone }}</div>
               <div class="muted small">{{ e.email }}</div>
             </td>
             <td>{{ formatDate(e.dateOfBirth) }}</td>
-            <td><span class="badge" :class="e.isActive ? 'badge-green' : 'badge-gray'">{{ e.isActive ? 'Đang làm' : 'Vô hiệu' }}</span></td>
+            <td><span class="badge" :class="e.isActive ? 'badge-green' : 'badge-gray'">{{ e.isActive ? t('emp.active') : t('emp.inactive') }}</span></td>
             <td v-if="auth.isAdmin">
               <div class="actions">
-                <button class="btn-secondary btn-sm" @click="openForm(e)">Sửa</button>
-                <button class="btn-secondary btn-sm" @click="resetPassword(e)">Đặt lại MK</button>
+                <button class="btn-secondary btn-sm" @click="openForm(e)">{{ t('common.edit') }}</button>
+                <button class="btn-secondary btn-sm" @click="resetPassword(e)">{{ t('emp.resetPw') }}</button>
                 <button class="btn-sm" :class="e.isActive ? 'btn-danger' : 'btn-success'" @click="toggleActive(e)">
-                  {{ e.isActive ? 'Vô hiệu' : 'Kích hoạt' }}
+                  {{ e.isActive ? t('emp.deactivate') : t('emp.activate') }}
                 </button>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
-      <EmptyState v-else icon="users" title="Không tìm thấy nhân viên" text="Thử từ khóa khác hoặc bỏ bộ lọc." />
+      <EmptyState v-else icon="users" :title="t('emp.emptyTitle')" :text="t('common.emptyFilterHint')" />
     </div>
 
     <div v-if="result.total > result.pageSize" class="pager">
-      <span class="muted">{{ result.total }} nhân viên</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" aria-label="Trang trước" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
+      <span class="muted">{{ t('emp.count', { n: result.total }) }}</span>
+      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" :aria-label="t('common.prevPage')" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
       <span>{{ filter.page }} / {{ totalPages() }}</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" aria-label="Trang sau" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" :aria-label="t('common.nextPage')" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
     </div>
   </div>
 
-  <Modal v-if="showForm" :title="editingId ? 'Sửa hồ sơ nhân viên' : 'Thêm nhân viên'" @close="showForm = false">
+  <Modal v-if="showForm" :title="editingId ? t('emp.editTitle') : t('emp.addTitle')" @close="showForm = false">
     <form @submit.prevent="save">
       <div v-if="formError" class="alert alert-error">{{ formError }}</div>
       <div class="grid-2">
-        <div class="field"><label>Mã nhân viên</label><input v-model="form.employeeCode" required maxlength="30" /></div>
-        <div class="field"><label>Họ tên</label><input v-model="form.fullName" required maxlength="200" /></div>
+        <div class="field"><label>{{ t('emp.fieldCode') }}</label><input v-model="form.employeeCode" required maxlength="30" /></div>
+        <div class="field"><label>{{ t('emp.fieldName') }}</label><input v-model="form.fullName" required maxlength="200" /></div>
         <div class="field">
-          <label>Bộ phận</label>
+          <label>{{ t('common.department') }}</label>
           <select v-model="form.departmentId" required>
-            <option value="" disabled>-- Chọn --</option>
+            <option value="" disabled>{{ t('common.choose') }}</option>
             <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
           </select>
         </div>
         <div class="field">
-          <label>Chức vụ</label>
+          <label>{{ t('emp.fieldRole') }}</label>
           <select v-model="form.role" required>
-            <option v-for="(label, key) in ROLE_LABELS" :key="key" :value="key">{{ label }}</option>
+            <option v-for="key in ROLE_KEYS" :key="key" :value="key">{{ roleLabel(key) }}</option>
           </select>
         </div>
-        <div class="field"><label>Ngày sinh</label><input v-model="form.dateOfBirth" type="date" /></div>
+        <div class="field"><label>{{ t('emp.fieldDob') }}</label><input v-model="form.dateOfBirth" type="date" /></div>
         <div class="field">
-          <label>Giới tính</label>
+          <label>{{ t('emp.fieldGender') }}</label>
           <select v-model="form.gender">
-            <option v-for="(label, key) in GENDER_LABELS" :key="key" :value="key">{{ key === 'Unspecified' ? 'Không xác định' : label }}</option>
+            <option v-for="key in GENDER_KEYS" :key="key" :value="key">{{ key === 'Unspecified' ? t('gender.UnspecifiedOption') : genderLabel(key) }}</option>
           </select>
         </div>
-        <div class="field"><label>Điện thoại</label><input v-model="form.phone" maxlength="30" /></div>
-        <div class="field"><label>Email</label><input v-model="form.email" type="email" maxlength="200" /></div>
-        <div class="field"><label>Ngày vào làm</label><input v-model="form.joinDate" type="date" /></div>
-        <div v-if="!editingId" class="field"><label>Mật khẩu ban đầu</label><input v-model="form.password" type="password" required minlength="6" /></div>
+        <div class="field"><label>{{ t('emp.fieldPhone') }}</label><input v-model="form.phone" maxlength="30" /></div>
+        <div class="field"><label>{{ t('emp.fieldEmail') }}</label><input v-model="form.email" type="email" maxlength="200" /></div>
+        <div class="field"><label>{{ t('emp.fieldJoin') }}</label><input v-model="form.joinDate" type="date" /></div>
+        <div v-if="!editingId" class="field"><label>{{ t('emp.fieldPassword') }}</label><input v-model="form.password" type="password" required minlength="6" /></div>
       </div>
-      <div class="field"><label>Địa chỉ</label><input v-model="form.address" maxlength="500" /></div>
+      <div class="field"><label>{{ t('emp.fieldAddress') }}</label><input v-model="form.address" maxlength="500" /></div>
       <div class="modal-foot">
-        <button type="button" class="btn-secondary" @click="showForm = false">Hủy</button>
-        <button class="btn">Lưu</button>
+        <button type="button" class="btn-secondary" @click="showForm = false">{{ t('common.cancel') }}</button>
+        <button class="btn">{{ t('common.save') }}</button>
       </div>
     </form>
   </Modal>

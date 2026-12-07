@@ -3,7 +3,8 @@ import { ref, reactive, onMounted, watch } from 'vue'
 import { planApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
-import { PLAN_STATUS, endOfDayIso, formatDate, startOfDayIso } from '../utils/format'
+import { PLAN_STATUS_KEYS, STATUS_CLASS, statusLabel, endOfDayIso, formatDate, startOfDayIso } from '../utils/format'
+import { t } from '../i18n'
 import Icon from '../components/Icon.vue'
 import EmptyState from '../components/EmptyState.vue'
 import TaskStrip from '../components/TaskStrip.vue'
@@ -53,41 +54,35 @@ function resetFilter() {
 }
 
 const percent = (p) => (p.totalTasks ? Math.round((p.completedTasks * 100) / p.totalTasks) : 0)
-const scopeText = {
-  Admin: 'Tất cả kế hoạch',
-  Manager: 'Mọi kế hoạch của bộ phận bạn',
-  Mentor: 'Kế hoạch bạn giao và được giao cho bạn',
-  IDL: 'Kế hoạch được giao cho bạn'
-}
 </script>
 
 <template>
   <div class="page-head">
     <div>
-      <h1>Kế hoạch đào tạo</h1>
-      <div class="page-sub">{{ scopeText[auth.role] }}</div>
+      <h1>{{ t('plans.title') }}</h1>
+      <div class="page-sub">{{ t(`plans.scope.${auth.role}`) }}</div>
     </div>
-    <router-link v-if="auth.canAssignPlans" to="/plans/new" class="btn"><Icon name="plus" :size="16" /> Giao kế hoạch mới</router-link>
+    <router-link v-if="auth.canAssignPlans" to="/plans/new" class="btn"><Icon name="plus" :size="16" /> {{ t('plans.newBtn') }}</router-link>
   </div>
 
   <div class="card">
     <div class="toolbar">
       <select v-model="filter.status">
-        <option value="">Tất cả trạng thái</option>
-        <option v-for="(s, key) in PLAN_STATUS" :key="key" :value="key">{{ s.label }}</option>
+        <option value="">{{ t('plans.allStatus') }}</option>
+        <option v-for="key in PLAN_STATUS_KEYS" :key="key" :value="key">{{ statusLabel(key) }}</option>
       </select>
       <select v-if="auth.isAdmin" v-model="filter.departmentId">
-        <option value="">Tất cả bộ phận</option>
+        <option value="">{{ t('common.allDepartments') }}</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
       <label class="date-range">
-        <span class="muted">Ngày giao từ</span>
+        <span class="muted">{{ t('plans.from') }}</span>
         <input v-model="filter.from" type="date" :max="filter.to || undefined" />
-        <span class="muted">đến</span>
+        <span class="muted">{{ t('plans.to') }}</span>
         <input v-model="filter.to" type="date" :min="filter.from || undefined" />
       </label>
       <button v-if="filter.status || filter.departmentId || filter.from || filter.to" class="btn-secondary btn-sm" @click="resetFilter">
-        <Icon name="x" :size="14" /> Xóa lọc
+        <Icon name="x" :size="14" /> {{ t('plans.clearFilter') }}
       </button>
     </div>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -96,31 +91,31 @@ const scopeText = {
       <table v-if="result.items.length">
         <thead>
           <tr>
-            <th>Kế hoạch</th><th>Nhân viên</th><th>Bộ phận</th><th>Người giao</th><th>Deadline</th>
-            <th style="width: 190px">Tiến độ</th><th>Trạng thái</th><th>Ngày giao</th>
+            <th>{{ t('plans.colPlan') }}</th><th>{{ t('plans.colEmployee') }}</th><th>{{ t('common.department') }}</th><th>{{ t('plans.colAssigner') }}</th><th>{{ t('plans.colDeadline') }}</th>
+            <th style="width: 190px">{{ t('plans.colProgress') }}</th><th>{{ t('plans.colStatus') }}</th><th>{{ t('plans.colAssigned') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="p in result.items" :key="p.id">
             <td>
               <router-link :to="`/plans/${p.id}`"><strong>{{ p.title }}</strong></router-link>
-              <span v-if="p.employeeId === auth.user.id && p.status === 'InProgress'" class="dot-red" title="Chưa hoàn thành" />
+              <span v-if="p.employeeId === auth.user.id && p.status === 'InProgress'" class="dot-red" :title="t('plans.notDone')" />
             </td>
             <td>{{ p.employeeName }} <span class="muted small mono">{{ p.employeeCode }}</span></td>
             <td>{{ p.departmentName }}</td>
             <td>{{ p.mentorName }}</td>
             <td>
               {{ formatDate(p.deadline) }}
-              <span v-if="p.isOverdue" class="badge badge-red" style="margin-left: 4px">Quá hạn</span>
+              <span v-if="p.isOverdue" class="badge badge-red" style="margin-left: 4px">{{ t('common.overdue') }}</span>
             </td>
             <td>
               <TaskStrip :total="p.totalTasks" :done="p.completedTasks" :overdue="p.overdueTasks" />
               <div class="small muted" style="margin-top: 6px">
-                {{ p.completedTasks }}/{{ p.totalTasks }} hoàn thành
-                <span v-if="p.overdueTasks" class="badge badge-red" style="margin-left: 6px">{{ p.overdueTasks }} quá hạn</span>
+                {{ t('plans.progress', { done: p.completedTasks, total: p.totalTasks }) }}
+                <span v-if="p.overdueTasks" class="badge badge-red" style="margin-left: 6px">{{ t('plans.overdueTasks', { n: p.overdueTasks }) }}</span>
               </div>
             </td>
-            <td><span class="badge" :class="PLAN_STATUS[p.status].cls">{{ PLAN_STATUS[p.status].label }}</span></td>
+            <td><span class="badge" :class="STATUS_CLASS[p.status]">{{ statusLabel(p.status) }}</span></td>
             <td>{{ formatDate(p.createdAt) }}</td>
           </tr>
         </tbody>
@@ -128,16 +123,16 @@ const scopeText = {
       <EmptyState
         v-else-if="!loading"
         icon="clipboard"
-        title="Chưa có kế hoạch đào tạo"
-        :text="filter.status || filter.departmentId || filter.from || filter.to ? 'Thử bỏ bớt bộ lọc.' : auth.canAssignPlans ? 'Bấm Giao kế hoạch mới để giao kế hoạch đầu tiên.' : 'Khi được giao kế hoạch, bạn sẽ thấy ở đây.'"
+        :title="t('plans.emptyTitle')"
+        :text="filter.status || filter.departmentId || filter.from || filter.to ? t('plans.emptyFiltered') : auth.canAssignPlans ? t('plans.emptyCanAssign') : t('plans.emptyIdl')"
       />
     </div>
 
     <div v-if="result.total > result.pageSize" class="pager">
-      <span class="muted">{{ result.total }} kế hoạch</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" aria-label="Trang trước" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
+      <span class="muted">{{ t('plans.count', { n: result.total }) }}</span>
+      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" :aria-label="t('common.prevPage')" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
       <span>{{ filter.page }} / {{ totalPages() }}</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" aria-label="Trang sau" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" :aria-label="t('common.nextPage')" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
     </div>
   </div>
 </template>

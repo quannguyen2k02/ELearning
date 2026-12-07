@@ -1,42 +1,33 @@
-export const ROLE_LABELS = {
-  Manager: 'Manager',
-  IDL: 'IDL',
-  Mentor: 'Mentor',
-  Admin: 'Admin'
-}
+import { t, localeTag } from '../i18n'
 
-export const GENDER_LABELS = { Unspecified: '—', Male: 'Nam', Female: 'Nữ', Other: 'Khác' }
+// Khóa (giá trị enum từ API) theo thứ tự hiển thị; nhãn lấy từ i18n để đổi được ngôn ngữ.
+export const ROLE_KEYS = ['Manager', 'IDL', 'Mentor', 'Admin']
+export const GENDER_KEYS = ['Unspecified', 'Male', 'Female', 'Other']
+export const CATEGORY_KEYS = ['Overview', 'Professional']
+export const KIND_KEYS = ['Pdf', 'Video', 'Excel', 'Word', 'PowerPoint', 'Image', 'Audio', 'Archive', 'Text', 'Other']
+export const PLAN_STATUS_KEYS = ['InProgress', 'AwaitingEvaluation', 'Passed', 'Failed']
 
-export const CATEGORY_LABELS = { Overview: 'Tổng quan', Professional: 'Chuyên môn' }
+export const roleLabel = (k) => t(`role.${k}`)
+export const genderLabel = (k) => t(`gender.${k}`)
+export const categoryLabel = (k) => t(`cat.${k}`)
+export const kindLabel = (k) => t(`kind.${k}`)
+export const statusLabel = (k) => t(`status.${k}`)
 
-export const KIND_LABELS = {
-  Pdf: 'PDF',
-  Video: 'Video',
-  Excel: 'Excel',
-  Word: 'Word',
-  PowerPoint: 'PowerPoint',
-  Image: 'Hình ảnh',
-  Audio: 'Âm thanh',
-  Archive: 'Nén',
-  Text: 'Văn bản',
-  Other: 'Khác'
-}
-
-export const PLAN_STATUS = {
-  InProgress: { label: 'Đang thực hiện', cls: 'badge-blue' },
-  AwaitingEvaluation: { label: 'Chờ đánh giá', cls: 'badge-amber' },
-  Passed: { label: 'Pass', cls: 'badge-green' },
-  Failed: { label: 'Fail', cls: 'badge-red' }
+export const STATUS_CLASS = {
+  InProgress: 'badge-blue',
+  AwaitingEvaluation: 'badge-amber',
+  Passed: 'badge-green',
+  Failed: 'badge-red'
 }
 
 export function formatDate(value) {
   if (!value) return '—'
-  return new Date(value).toLocaleDateString('vi-VN')
+  return new Date(value).toLocaleDateString(localeTag())
 }
 
 export function formatDateTime(value) {
   if (!value) return '—'
-  return new Date(value).toLocaleString('vi-VN')
+  return new Date(value).toLocaleString(localeTag())
 }
 
 export function formatSize(bytes) {

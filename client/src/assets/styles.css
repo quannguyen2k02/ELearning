@@ -332,3 +332,9 @@ video, .viewer-img { width: 100%; max-height: 70vh; background: #000; border-rad
 .facts { row-gap: 8px; }
 .date-range { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; }
 .date-range input { width: 150px; }
+
+/* ---- Language switcher ---- */
+.lang-switch { width: 100%; padding: 6px 8px; font-size: 13px; border-radius: 8px; cursor: pointer; }
+.sidebar .lang-switch { margin-top: 10px; background: rgba(255, 255, 255, .08); color: #e5e7eb; border: 1px solid rgba(255, 255, 255, .18); }
+.sidebar .lang-switch option { color: #111827; }
+.lang-switch-login { margin-top: 16px; }

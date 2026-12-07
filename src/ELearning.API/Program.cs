@@ -27,8 +27,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 // ---- Upload size ----
-var maxUploadBytes = builder.Configuration.GetValue<long?>("Upload:MaxFileSizeMb") * 1024 * 1024 ?? 500L * 1024 * 1024;
+var maxUploadBytes = builder.Configuration.GetValue<long?>("Upload:MaxFileSizeMb") * 1024 * 1024 ?? 3072L * 1024 * 1024;
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = maxUploadBytes);
+builder.Services.Configure<IISServerOptions>(o => o.MaxRequestBodySize = maxUploadBytes);
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = maxUploadBytes);
 
 // ---- JWT ----

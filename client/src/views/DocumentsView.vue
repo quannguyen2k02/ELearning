@@ -4,7 +4,8 @@ import { useRouter } from 'vue-router'
 import { documentApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
-import { CATEGORY_LABELS, KIND_LABELS, fileExt, formatDateTime, formatSize } from '../utils/format'
+import { CATEGORY_KEYS, KIND_KEYS, categoryLabel, kindLabel, fileExt, formatDateTime, formatSize } from '../utils/format'
+import { t } from '../i18n'
 import Modal from '../components/Modal.vue'
 import Icon from '../components/Icon.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -91,7 +92,7 @@ function onFile(e) {
 
 async function upload() {
   uploadError.value = ''
-  if (!form.file) { uploadError.value = 'Vui lòng chọn file.'; return }
+  if (!form.file) { uploadError.value = t('doc.pickFile'); return }
   const fd = new FormData()
   fd.append('Title', form.title)
   fd.append('Description', form.description || '')
@@ -112,7 +113,7 @@ async function upload() {
 }
 
 async function remove(doc) {
-  if (!confirm(`Xóa tài liệu ${doc.code} - "${doc.name}"?`)) return
+  if (!confirm(t('doc.confirmDelete', { code: doc.code, name: doc.name }))) return
   try {
     await documentApi.remove(doc.id)
     await load()
@@ -125,20 +126,20 @@ async function remove(doc) {
 <template>
   <div class="page-head">
     <div>
-      <h1>Tài liệu</h1>
+      <h1>{{ t('doc.title') }}</h1>
       <div class="page-sub">
-        {{ auth.isAdmin ? 'Tài liệu của tất cả bộ phận' : `Tài liệu nội bộ bộ phận ${auth.user.departmentName}` }}
+        {{ auth.isAdmin ? t('doc.subAll') : t('doc.subDept', { name: auth.user.departmentName }) }}
       </div>
     </div>
-    <button v-if="auth.canManageDocuments" class="btn" @click="openUpload"><Icon name="upload" :size="16" /> Thêm tài liệu</button>
+    <button v-if="auth.canManageDocuments" class="btn" @click="openUpload"><Icon name="upload" :size="16" /> {{ t('doc.addBtn') }}</button>
   </div>
 
   <div class="tabs" role="tablist">
     <button
-      v-for="(label, key) in CATEGORY_LABELS" :key="key" role="tab" :aria-selected="filter.category === key"
+      v-for="key in CATEGORY_KEYS" :key="key" role="tab" :aria-selected="filter.category === key"
       :class="{ active: filter.category === key }" @click="filter.category = key"
     >
-      {{ label }}
+      {{ categoryLabel(key) }}
     </button>
   </div>
 
@@ -148,17 +149,17 @@ async function remove(doc) {
         <Icon name="search" :size="16" />
         <input
           v-model="filter.keyword"
-          :placeholder="`Tìm tài liệu ${CATEGORY_LABELS[filter.category].toLowerCase()} theo tên hoặc mã, ví dụ DOC-000001`"
-          aria-label="Tìm tài liệu"
+          :placeholder="t('doc.searchPh2', { category: categoryLabel(filter.category).toLowerCase() })"
+          :aria-label="t('doc.searchAria')"
         />
       </div>
-      <select v-if="auth.isAdmin" v-model="filter.departmentId" aria-label="Lọc theo bộ phận">
-        <option value="">Tất cả bộ phận</option>
+      <select v-if="auth.isAdmin" v-model="filter.departmentId" :aria-label="t('doc.filterDeptAria')">
+        <option value="">{{ t('common.allDepartments') }}</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
-      <select v-model="filter.kind" aria-label="Lọc theo loại file">
-        <option value="">Tất cả loại file</option>
-        <option v-for="(label, key) in KIND_LABELS" :key="key" :value="key">{{ label }}</option>
+      <select v-model="filter.kind" :aria-label="t('doc.filterKindAria')">
+        <option value="">{{ t('doc.allKinds') }}</option>
+        <option v-for="key in KIND_KEYS" :key="key" :value="key">{{ kindLabel(key) }}</option>
       </select>
     </div>
 
@@ -168,7 +169,7 @@ async function remove(doc) {
       <table v-if="result.items.length">
         <thead>
           <tr>
-            <th>Mã</th><th>Tên tài liệu</th><th v-if="auth.isAdmin">Bộ phận</th><th>Dung lượng</th><th>Đăng bởi</th><th></th>
+            <th>{{ t('doc.colCode') }}</th><th>{{ t('doc.colName') }}</th><th v-if="auth.isAdmin">{{ t('common.department') }}</th><th>{{ t('doc.colSize') }}</th><th>{{ t('doc.colUploadedBy') }}</th><th></th>
           </tr>
         </thead>
         <tbody>
@@ -176,7 +177,7 @@ async function remove(doc) {
             <td><span class="code-tag">{{ d.code }}</span></td>
             <td>
               <div class="doc-cell">
-                <span class="ftile" :class="'ft-' + d.kind.toLowerCase()" :title="KIND_LABELS[d.kind]">{{ fileExt(d.fileName) }}</span>
+                <span class="ftile" :class="'ft-' + d.kind.toLowerCase()" :title="kindLabel(d.kind)">{{ fileExt(d.fileName) }}</span>
                 <div style="min-width: 0">
                   <a v-if="canPreview(d)" class="doc-name" :href="viewUrl(d)" target="_blank" rel="noopener">{{ d.name }}</a>
                   <span v-else class="doc-name">{{ d.name }}</span>
@@ -193,9 +194,9 @@ async function remove(doc) {
             </td>
             <td>
               <div class="actions">
-                <a v-if="canPreview(d)" class="btn btn-sm" :href="viewUrl(d)" target="_blank" rel="noopener"><Icon name="eye" :size="15" /> Xem</a>
-                <a class="btn-secondary btn-sm" :href="documentApi.fileUrl(d.id, true)"><Icon name="download" :size="15" /> Tải về</a>
-                <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" title="Xóa tài liệu" aria-label="Xóa tài liệu" @click="remove(d)">
+                <a v-if="canPreview(d)" class="btn btn-sm" :href="viewUrl(d)" target="_blank" rel="noopener"><Icon name="eye" :size="15" /> {{ t('common.view') }}</a>
+                <a class="btn-secondary btn-sm" :href="documentApi.fileUrl(d.id, true)"><Icon name="download" :size="15" /> {{ t('common.download') }}</a>
+                <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" :title="t('doc.deleteTip')" :aria-label="t('doc.deleteTip')" @click="remove(d)">
                   <Icon name="trash" :size="15" />
                 </button>
               </div>
@@ -207,57 +208,57 @@ async function remove(doc) {
       <EmptyState
         v-else-if="!loading"
         icon="file"
-        :title="filter.keyword ? 'Không tìm thấy tài liệu phù hợp' : `Chưa có tài liệu ${CATEGORY_LABELS[filter.category].toLowerCase()}`"
-        :text="filter.keyword ? 'Thử từ khóa khác hoặc bỏ bộ lọc.' : auth.canManageDocuments ? 'Bấm Thêm tài liệu để đẩy tài liệu đầu tiên lên.' : ''"
+        :title="filter.keyword ? t('doc.emptyNoMatch') : t('doc.emptyNone', { category: categoryLabel(filter.category).toLowerCase() })"
+        :text="filter.keyword ? t('common.emptyFilterHint') : auth.canManageDocuments ? t('doc.emptyAddHint') : ''"
       />
     </div>
 
     <div v-if="result.total > result.pageSize" class="pager">
-      <span class="muted">{{ result.total }} tài liệu</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" aria-label="Trang trước" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
+      <span class="muted">{{ t('doc.count', { n: result.total }) }}</span>
+      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" :aria-label="t('common.prevPage')" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
       <span>{{ filter.page }} / {{ totalPages() }}</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" aria-label="Trang sau" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" :aria-label="t('common.nextPage')" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
     </div>
   </div>
 
   <!-- Upload -->
-  <Modal v-if="showUpload" title="Thêm tài liệu mới" @close="!uploading && (showUpload = false)">
+  <Modal v-if="showUpload" :title="t('doc.addTitle')" @close="!uploading && (showUpload = false)">
     <form @submit.prevent="upload">
       <div v-if="uploadError" class="alert alert-error">{{ uploadError }}</div>
       <div class="field">
-        <label>File (PDF, video, Excel, Word, PowerPoint, ...)</label>
+        <label>{{ t('doc.fileLabel') }}</label>
         <input type="file" required @change="onFile" />
       </div>
       <div class="field">
-        <label>Loại tài liệu</label>
+        <label>{{ t('doc.categoryLabel') }}</label>
         <select v-model="form.category" required>
-          <option v-for="(label, key) in CATEGORY_LABELS" :key="key" :value="key">{{ label }}</option>
+          <option v-for="key in CATEGORY_KEYS" :key="key" :value="key">{{ categoryLabel(key) }}</option>
         </select>
       </div>
       <div class="field">
-        <label>Tên tài liệu</label>
+        <label>{{ t('doc.nameLabel') }}</label>
         <input v-model="form.title" required maxlength="300" />
-        <div class="muted small">Hệ thống sẽ tự gắn thêm ngày đẩy lên và cấp mã tài liệu mới.</div>
+        <div class="muted small">{{ t('doc.nameHint') }}</div>
       </div>
       <div v-if="!auth.isAdmin" class="field">
-        <label>Bộ phận</label>
+        <label>{{ t('common.department') }}</label>
         <input :value="auth.user.departmentName" disabled />
       </div>
       <div v-else class="field">
-        <label>Bộ phận</label>
+        <label>{{ t('common.department') }}</label>
         <select v-model="form.departmentId" required>
-          <option value="" disabled>-- Chọn bộ phận --</option>
+          <option value="" disabled>{{ t('doc.chooseDept') }}</option>
           <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
         </select>
       </div>
       <div class="field">
-        <label>Mô tả</label>
+        <label>{{ t('common.description') }}</label>
         <textarea v-model="form.description" maxlength="2000" />
       </div>
       <div v-if="uploading" class="progress"><div :style="{ width: progress + '%' }" /></div>
       <div class="modal-foot">
-        <button type="button" class="btn-secondary" :disabled="uploading" @click="showUpload = false">Hủy</button>
-        <button class="btn" :disabled="uploading">{{ uploading ? `Đang tải ${progress}%` : 'Thêm tài liệu' }}</button>
+        <button type="button" class="btn-secondary" :disabled="uploading" @click="showUpload = false">{{ t('common.cancel') }}</button>
+        <button class="btn" :disabled="uploading">{{ uploading ? t('doc.uploadingPct', { p: progress }) : t('doc.addBtn') }}</button>
       </div>
     </form>
   </Modal>
