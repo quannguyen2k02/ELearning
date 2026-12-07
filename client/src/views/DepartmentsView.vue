@@ -46,28 +46,18 @@ async function remove(d) {
 
 <template>
   <div class="page-head">
-<<<<<<< HEAD
     <div>
-      <h1>Bộ phận</h1>
-      <div class="page-sub">Quản lý các bộ phận trong công ty</div>
+      <h1>{{ t('dept.title') }}</h1>
+      <div class="page-sub">{{ t('dept.sub') }}</div>
     </div>
-    <button v-if="auth.isAdmin" class="btn" @click="openForm()"><Icon name="plus" :size="16" /> Thêm bộ phận</button>
-=======
-    <h1>{{ t('dept.title') }}</h1>
-    <button v-if="auth.isAdmin" class="btn" @click="openForm()">{{ t('dept.add') }}</button>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
+    <button v-if="auth.isAdmin" class="btn" @click="openForm()"><Icon name="plus" :size="16" /> {{ t('dept.addBtn') }}</button>
   </div>
 
   <div class="card">
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div class="table-wrap">
-<<<<<<< HEAD
       <table v-if="items.length">
-        <thead><tr><th>Mã</th><th>Tên bộ phận</th><th>Mô tả</th><th>Nhân viên</th><th>Tài liệu</th><th v-if="auth.isAdmin"></th></tr></thead>
-=======
-      <table>
         <thead><tr><th>{{ t('dept.colCode') }}</th><th>{{ t('dept.colName') }}</th><th>{{ t('dept.colDesc') }}</th><th>{{ t('dept.colEmployees') }}</th><th>{{ t('dept.colDocuments') }}</th><th v-if="auth.isAdmin"></th></tr></thead>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
         <tbody>
           <tr v-for="d in items" :key="d.id">
             <td><span class="code-tag">{{ d.code }}</span></td>
@@ -77,23 +67,14 @@ async function remove(d) {
             <td>{{ d.documentCount }}</td>
             <td v-if="auth.isAdmin">
               <div class="actions">
-<<<<<<< HEAD
-                <button class="btn-secondary btn-sm" @click="openForm(d)"><Icon name="edit" :size="15" /> Sửa</button>
-                <button class="btn-danger btn-sm" title="Xóa bộ phận" aria-label="Xóa bộ phận" @click="remove(d)"><Icon name="trash" :size="15" /></button>
+                <button class="btn-secondary btn-sm" @click="openForm(d)"><Icon name="edit" :size="15" /> {{ t('common.edit') }}</button>
+                <button class="btn-danger btn-sm" :title="t('dept.deleteTip')" :aria-label="t('dept.deleteTip')" @click="remove(d)"><Icon name="trash" :size="15" /></button>
               </div>
             </td>
           </tr>
-=======
-                <button class="btn-secondary btn-sm" @click="openForm(d)">{{ t('common.edit') }}</button>
-                <button class="btn-danger btn-sm" @click="remove(d)">{{ t('common.delete') }}</button>
-              </div>
-            </td>
-          </tr>
-          <tr v-if="!items.length"><td colspan="6" class="empty">{{ t('dept.empty') }}</td></tr>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
         </tbody>
       </table>
-      <EmptyState v-else icon="building" title="Chưa có bộ phận" text="Bấm Thêm bộ phận để tạo bộ phận đầu tiên." />
+      <EmptyState v-else icon="building" :title="t('dept.emptyTitle')" :text="t('dept.emptyText')" />
     </div>
   </div>
 

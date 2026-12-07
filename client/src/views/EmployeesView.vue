@@ -3,7 +3,7 @@ import { ref, reactive, onMounted, watch } from 'vue'
 import { employeeApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
-import { GENDER_KEYS, ROLE_KEYS, genderLabel, roleLabel, formatDate } from '../utils/format'
+import { GENDER_KEYS, ROLE_KEYS, genderLabel, roleLabel, formatDate, initials } from '../utils/format'
 import { t } from '../i18n'
 import Modal from '../components/Modal.vue'
 import Icon from '../components/Icon.vue'
@@ -93,14 +93,19 @@ async function resetPassword(e) {
 
 <template>
   <div class="page-head">
-    <h1>{{ t('emp.title') }}</h1>
-    <button v-if="auth.isAdmin" class="btn" @click="openForm()">{{ t('emp.add') }}</button>
+    <div>
+      <h1>{{ t('emp.title') }}</h1>
+      <div class="page-sub">{{ auth.isAdmin ? t('emp.subAll') : t('emp.subDept', { name: auth.user.departmentName }) }}</div>
+    </div>
+    <button v-if="auth.isAdmin" class="btn" @click="openForm()"><Icon name="plus" :size="16" /> {{ t('emp.addBtn') }}</button>
   </div>
 
   <div class="card">
     <div class="toolbar">
-      <input v-model="filter.keyword" :placeholder="t('emp.searchPh')" style="min-width: 280px; flex: 1" />
-      <span v-if="!auth.isAdmin" class="badge badge-blue">{{ t('common.departmentBadge', { name: auth.user.departmentName }) }}</span>
+      <div class="search">
+        <Icon name="search" :size="16" />
+        <input v-model="filter.keyword" :placeholder="t('emp.searchPh')" :aria-label="t('emp.searchAria')" />
+      </div>
       <select v-if="auth.isAdmin" v-model="filter.departmentId">
         <option value="">{{ t('common.allDepartments') }}</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
@@ -122,8 +127,13 @@ async function resetPassword(e) {
           <tr v-for="e in result.items" :key="e.id">
             <td><span class="code-tag">{{ e.employeeCode }}</span></td>
             <td>
-              <strong>{{ e.fullName }}</strong>
-              <div class="muted small">{{ genderLabel(e.gender) }}<span v-if="e.address"> · {{ e.address }}</span></div>
+              <div class="person">
+                <span class="avatar">{{ initials(e.fullName) }}</span>
+                <div>
+                  <strong>{{ e.fullName }}</strong>
+                  <div class="muted small">{{ genderLabel(e.gender) }}<template v-if="e.address">, {{ e.address }}</template></div>
+                </div>
+              </div>
             </td>
             <td>{{ e.departmentName }}</td>
             <td><span class="badge badge-blue">{{ roleLabel(e.role) }}</span></td>
@@ -143,17 +153,16 @@ async function resetPassword(e) {
               </div>
             </td>
           </tr>
-          <tr v-if="!result.items.length"><td colspan="8" class="empty">{{ t('emp.empty') }}</td></tr>
         </tbody>
       </table>
-      <EmptyState v-else icon="users" title="Không tìm thấy nhân viên" text="Thử từ khóa khác hoặc bỏ bộ lọc." />
+      <EmptyState v-else icon="users" :title="t('emp.emptyTitle')" :text="t('common.emptyFilterHint')" />
     </div>
 
-    <div class="pager">
+    <div v-if="result.total > result.pageSize" class="pager">
       <span class="muted">{{ t('emp.count', { n: result.total }) }}</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" @click="go(filter.page - 1)">{{ t('common.prev') }}</button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page <= 1" :aria-label="t('common.prevPage')" @click="go(filter.page - 1)"><Icon name="left" :size="15" /></button>
       <span>{{ filter.page }} / {{ totalPages() }}</span>
-      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" @click="go(filter.page + 1)">{{ t('common.next') }}</button>
+      <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" :aria-label="t('common.nextPage')" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
     </div>
   </div>
 

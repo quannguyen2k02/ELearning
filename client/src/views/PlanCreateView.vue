@@ -6,6 +6,7 @@ import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { endOfDayIso, todayStr, roleLabel } from '../utils/format'
 import { t } from '../i18n'
+import Icon from '../components/Icon.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -56,7 +57,7 @@ async function save() {
 <template>
   <div class="page-head">
     <h1>{{ t('pc.title') }}</h1>
-    <router-link to="/plans">{{ t('common.back') }}</router-link>
+    <router-link to="/plans" class="btn-secondary btn-sm"><Icon name="left" :size="15" /> {{ t('common.backToPlans') }}</router-link>
   </div>
 
   <form class="card" @submit.prevent="save">
@@ -68,7 +69,7 @@ async function save() {
         <label>{{ t('pc.assignTo') }}</label>
         <select v-model="form.employeeId" required>
           <option value="" disabled>{{ t('pc.chooseEmployee') }}</option>
-          <option v-for="e in employees" :key="e.id" :value="e.id">{{ e.employeeCode }} - {{ e.fullName }} ({{ roleLabel(e.role) }} · {{ e.departmentName }})</option>
+          <option v-for="e in employees" :key="e.id" :value="e.id">{{ e.employeeCode }} - {{ e.fullName }} ({{ e.role }} · {{ e.departmentName }})</option>
         </select>
       </div>
     </div>
@@ -87,12 +88,12 @@ async function save() {
       <input v-model="task.description" :placeholder="t('pc.taskNotePh')" maxlength="1000" />
       <input v-model="task.deadline" type="date" :min="todayStr()" :max="form.deadline || undefined" required
              :title="t('pc.taskDeadlineTip')" />
-      <button type="button" class="btn-secondary btn-sm" :disabled="form.tasks.length === 1" @click="removeTask(i)">✕</button>
+      <button type="button" class="btn-secondary btn-sm" :disabled="form.tasks.length === 1" :title="t('pc.removeRow')" :aria-label="t('pc.removeRow')" @click="removeTask(i)"><Icon name="x" :size="15" /></button>
     </div>
-    <button type="button" class="btn-secondary btn-sm" @click="addTask">{{ t('pc.addTask') }}</button>
+    <button type="button" class="btn-secondary btn-sm" @click="addTask"><Icon name="plus" :size="15" /> {{ t('pc.addTaskBtn') }}</button>
 
     <div class="modal-foot">
-      <router-link to="/plans" class="btn-secondary" style="padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 8px; color: inherit">{{ t('common.cancel') }}</router-link>
+      <router-link to="/plans" class="btn-secondary">{{ t('common.cancel') }}</router-link>
       <button class="btn" :disabled="saving">{{ saving ? t('common.saving') : t('pc.submit') }}</button>
     </div>
   </form>

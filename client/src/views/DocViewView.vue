@@ -4,8 +4,9 @@ import readXlsxFile, { readSheetNames } from 'read-excel-file'
 import { documentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { parseCsv } from '../utils/csv'
-import { formatSize } from '../utils/format'
 import { t, localeTag } from '../i18n'
+import { formatSize } from '../utils/format'
+import Icon from '../components/Icon.vue'
 
 const props = defineProps({ id: String })
 
@@ -69,8 +70,7 @@ onMounted(async () => {
         <h1>{{ doc?.name || t('view.loadingTitle') }}</h1>
         <div v-if="doc" class="muted small">{{ doc.code }} · {{ doc.fileName }} · {{ formatSize(doc.fileSize) }}</div>
       </div>
-      <a v-if="doc" class="btn-secondary" style="padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 8px; color: inherit"
-         :href="documentApi.fileUrl(doc.id, true)">{{ t('common.download') }}</a>
+      <a v-if="doc" class="btn-secondary" :href="documentApi.fileUrl(doc.id, true)"><Icon name="download" :size="16" /> {{ t('common.download') }}</a>
     </header>
 
     <div v-if="loading" class="muted">{{ t('view.reading') }}</div>

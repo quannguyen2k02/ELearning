@@ -114,13 +114,8 @@ async function remove() {
 
 <template>
   <div class="page-head">
-<<<<<<< HEAD
-    <h1>Chi tiết kế hoạch đào tạo</h1>
-    <router-link to="/plans" class="btn-secondary btn-sm"><Icon name="left" :size="15" /> Danh sách kế hoạch</router-link>
-=======
     <h1>{{ t('pd.title') }}</h1>
-    <router-link to="/plans">{{ t('common.back') }}</router-link>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
+    <router-link to="/plans" class="btn-secondary btn-sm"><Icon name="left" :size="15" /> {{ t('common.backToPlans') }}</router-link>
   </div>
 
   <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -134,17 +129,10 @@ async function remove() {
         </div>
         <div><span class="badge" :class="STATUS_CLASS[plan.status]">{{ statusLabel(plan.status) }}</span></div>
       </div>
-<<<<<<< HEAD
       <div class="grid-2 facts" style="margin-top: 14px">
-        <div><span class="muted">Nhân viên:</span> <strong>{{ plan.employeeName }}</strong> <span class="mono muted">{{ plan.employeeCode }}</span></div>
-        <div><span class="muted">Bộ phận:</span> <strong>{{ plan.departmentName }}</strong></div>
-        <div><span class="muted">Người giao:</span> <strong>{{ plan.mentorName }}</strong></div>
-=======
-      <div class="grid-2" style="margin-top: 14px">
         <div><span class="muted">{{ t('pd.employee') }}</span> <strong>{{ plan.employeeName }}</strong> <span class="mono muted">{{ plan.employeeCode }}</span></div>
         <div><span class="muted">{{ t('pd.department') }}</span> <strong>{{ plan.departmentName }}</strong></div>
         <div><span class="muted">{{ t('pd.assigner') }}</span> <strong>{{ plan.mentorName }}</strong></div>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
         <div>
           <span class="muted">{{ t('pd.planDeadline') }}</span> <strong>{{ formatDate(plan.deadline) }}</strong>
           <span v-if="plan.isOverdue" class="badge badge-red" style="margin-left: 4px">{{ t('common.overdue') }}</span>
@@ -152,15 +140,10 @@ async function remove() {
         <div><span class="muted">{{ t('pd.assignedOn') }}</span> {{ formatDate(plan.createdAt) }}</div>
         <div v-if="plan.evaluatedAt"><span class="muted">{{ t('pd.evaluatedOn') }}</span> {{ formatDate(plan.evaluatedAt) }}</div>
       </div>
-<<<<<<< HEAD
       <TaskStrip class="lg" style="margin-top: 20px" :items="plan.tasks" />
       <div class="small muted" style="margin-top: 8px">
-        {{ plan.tasks.filter((t) => t.isCompleted).length }} trên {{ plan.tasks.length }} kế hoạch nhỏ đã hoàn thành ({{ percent }}%)
+        {{ t('pd.progress', { done: plan.tasks.filter((x) => x.isCompleted).length, total: plan.tasks.length, pct: percent }) }}
       </div>
-=======
-      <div class="progress" style="margin-top: 14px"><div :style="{ width: percent + '%' }" /></div>
-      <div class="small muted" style="margin-top: 4px">{{ t('pd.percent', { n: percent }) }}</div>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
 
       <ul v-if="plan.deadlineChanges.length" class="history">
         <li v-for="(c, i) in plan.deadlineChanges" :key="i">
@@ -179,13 +162,8 @@ async function remove() {
     </div>
 
     <div class="card">
-<<<<<<< HEAD
-      <h2>Các kế hoạch nhỏ</h2>
-      <div v-for="t in plan.tasks" :key="t.id" class="task" :class="{ done: t.isCompleted, late: t.isOverdue }">
-=======
       <h2>{{ t('pd.tasksTitle') }}</h2>
-      <div v-for="task in plan.tasks" :key="task.id" class="task" :class="{ done: task.isCompleted }">
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
+      <div v-for="task in plan.tasks" :key="task.id" class="task" :class="{ done: task.isCompleted, late: task.isOverdue }">
         <input
           type="checkbox"
           :checked="task.isCompleted"
@@ -210,23 +188,13 @@ async function remove() {
           </ul>
 
           <!-- Ghi chú + tệp đính kèm của nhân viên -->
-<<<<<<< HEAD
-          <div v-if="t.completionNote" class="note-box">{{ t.completionNote }}</div>
-          <ul v-if="t.attachments.length" class="attachments">
-            <li v-for="a in t.attachments" :key="a.id">
-              <Icon name="paperclip" :size="15" />
-              <a :href="planApi.attachmentUrl(plan.id, t.id, a.id)" target="_blank" rel="noopener">{{ a.fileName }}</a>
-              <span class="muted">({{ formatSize(a.fileSize) }})</span>
-              <button v-if="isAssignee && !evaluated" class="link-btn" title="Xóa tệp" aria-label="Xóa tệp" @click="removeAttachment(t, a)"><Icon name="x" :size="14" /></button>
-=======
           <div v-if="task.completionNote" class="note-box">{{ task.completionNote }}</div>
           <ul v-if="task.attachments.length" class="attachments">
             <li v-for="a in task.attachments" :key="a.id">
-              📎
+              <Icon name="paperclip" :size="15" />
               <a :href="planApi.attachmentUrl(plan.id, task.id, a.id)" target="_blank" rel="noopener">{{ a.fileName }}</a>
               <span class="muted">({{ formatSize(a.fileSize) }})</span>
-              <button v-if="isAssignee && !evaluated" class="link-btn" :title="t('pd.removeFile')" @click="removeAttachment(task, a)">✕</button>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
+              <button v-if="isAssignee && !evaluated" class="link-btn" :title="t('pd.removeFile')" :aria-label="t('pd.removeFile')" @click="removeAttachment(task, a)"><Icon name="x" :size="14" /></button>
             </li>
           </ul>
 
@@ -271,13 +239,8 @@ async function remove() {
       <div class="alert alert-info">{{ t('pd.evalInfo') }}</div>
       <div class="field"><label>{{ t('pd.comment') }}</label><textarea v-model="evalComment" maxlength="2000" /></div>
       <div class="actions">
-<<<<<<< HEAD
-        <button class="btn-success" :disabled="busy" @click="evaluate(true)"><Icon name="check" :size="16" /> Pass</button>
-        <button class="btn-danger" :disabled="busy" @click="evaluate(false)"><Icon name="x" :size="16" /> Fail</button>
-=======
-        <button class="btn-success" :disabled="busy" @click="evaluate(true)">{{ t('pd.pass') }}</button>
-        <button class="btn-danger" :disabled="busy" @click="evaluate(false)">{{ t('pd.fail') }}</button>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
+        <button class="btn-success" :disabled="busy" @click="evaluate(true)"><Icon name="check" :size="16" /> {{ statusLabel('Passed') }}</button>
+        <button class="btn-danger" :disabled="busy" @click="evaluate(false)"><Icon name="x" :size="16" /> {{ statusLabel('Failed') }}</button>
       </div>
     </div>
 
@@ -288,11 +251,7 @@ async function remove() {
     </div>
 
     <div v-if="canManage" style="text-align: right">
-<<<<<<< HEAD
-      <button class="btn-danger btn-sm" @click="remove"><Icon name="trash" :size="15" /> Xóa kế hoạch</button>
-=======
-      <button class="btn-danger btn-sm" @click="remove">{{ t('pd.deletePlan') }}</button>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
+      <button class="btn-danger btn-sm" @click="remove"><Icon name="trash" :size="15" /> {{ t('pd.deletePlan') }}</button>
     </div>
   </template>
 </template>
