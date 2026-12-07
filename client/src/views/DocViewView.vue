@@ -5,11 +5,7 @@ import { documentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { parseCsv } from '../utils/csv'
 import { formatSize } from '../utils/format'
-<<<<<<< HEAD
-import Icon from '../components/Icon.vue'
-=======
 import { t, localeTag } from '../i18n'
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
 
 const props = defineProps({ id: String })
 
@@ -73,12 +69,8 @@ onMounted(async () => {
         <h1>{{ doc?.name || t('view.loadingTitle') }}</h1>
         <div v-if="doc" class="muted small">{{ doc.code }} · {{ doc.fileName }} · {{ formatSize(doc.fileSize) }}</div>
       </div>
-<<<<<<< HEAD
-      <a v-if="doc" class="btn-secondary" :href="documentApi.fileUrl(doc.id, true)"><Icon name="download" :size="16" /> Tải về</a>
-=======
       <a v-if="doc" class="btn-secondary" style="padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 8px; color: inherit"
          :href="documentApi.fileUrl(doc.id, true)">{{ t('common.download') }}</a>
->>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
     </header>
 
     <div v-if="loading" class="muted">{{ t('view.reading') }}</div>
