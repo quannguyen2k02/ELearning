@@ -161,3 +161,8 @@ table.sheet .rownum { background: #f3f4f6; color: var(--muted); text-align: cent
 .attachments { margin: 6px 0 0; padding: 0; list-style: none; }
 .attachments li { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 2px 0; }
 .link-btn { background: none; border: 0; color: var(--danger); padding: 0 4px; cursor: pointer; }
+
+/* ---- Language switcher ---- */
+.lang-switch { width: 100%; margin-top: 10px; padding: 6px 8px; font-size: 13px; border-radius: 8px; cursor: pointer; }
+.sidebar .lang-switch { background: #1f2937; color: #e5e7eb; border: 1px solid #374151; }
+.lang-switch-login { margin-top: 16px; }

@@ -3,6 +3,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
+import { t } from '../i18n'
 import Modal from '../components/Modal.vue'
 
 const auth = useAuthStore()
@@ -36,22 +37,22 @@ async function save() {
 }
 
 async function remove(d) {
-  if (!confirm(`Xóa bộ phận "${d.name}"?`)) return
+  if (!confirm(t('dept.confirmDelete', { name: d.name }))) return
   try { await departmentApi.remove(d.id); await load() } catch (e) { error.value = errorMessage(e) }
 }
 </script>
 
 <template>
   <div class="page-head">
-    <h1>Bộ phận</h1>
-    <button v-if="auth.isAdmin" class="btn" @click="openForm()">+ Thêm bộ phận</button>
+    <h1>{{ t('dept.title') }}</h1>
+    <button v-if="auth.isAdmin" class="btn" @click="openForm()">{{ t('dept.add') }}</button>
   </div>
 
   <div class="card">
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Mã</th><th>Tên bộ phận</th><th>Mô tả</th><th>Nhân viên</th><th>Tài liệu</th><th v-if="auth.isAdmin"></th></tr></thead>
+        <thead><tr><th>{{ t('dept.colCode') }}</th><th>{{ t('dept.colName') }}</th><th>{{ t('dept.colDesc') }}</th><th>{{ t('dept.colEmployees') }}</th><th>{{ t('dept.colDocuments') }}</th><th v-if="auth.isAdmin"></th></tr></thead>
         <tbody>
           <tr v-for="d in items" :key="d.id">
             <td class="mono">{{ d.code }}</td>
@@ -61,26 +62,26 @@ async function remove(d) {
             <td>{{ d.documentCount }}</td>
             <td v-if="auth.isAdmin">
               <div class="actions">
-                <button class="btn-secondary btn-sm" @click="openForm(d)">Sửa</button>
-                <button class="btn-danger btn-sm" @click="remove(d)">Xóa</button>
+                <button class="btn-secondary btn-sm" @click="openForm(d)">{{ t('common.edit') }}</button>
+                <button class="btn-danger btn-sm" @click="remove(d)">{{ t('common.delete') }}</button>
               </div>
             </td>
           </tr>
-          <tr v-if="!items.length"><td colspan="6" class="empty">Chưa có bộ phận.</td></tr>
+          <tr v-if="!items.length"><td colspan="6" class="empty">{{ t('dept.empty') }}</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <Modal v-if="showForm" :title="editingId ? 'Sửa bộ phận' : 'Thêm bộ phận'" @close="showForm = false">
+  <Modal v-if="showForm" :title="editingId ? t('dept.editTitle') : t('dept.addTitle')" @close="showForm = false">
     <form @submit.prevent="save">
       <div v-if="formError" class="alert alert-error">{{ formError }}</div>
-      <div class="field"><label>Mã bộ phận</label><input v-model="form.code" required maxlength="20" /></div>
-      <div class="field"><label>Tên bộ phận</label><input v-model="form.name" required maxlength="200" /></div>
-      <div class="field"><label>Mô tả</label><textarea v-model="form.description" maxlength="500" /></div>
+      <div class="field"><label>{{ t('dept.fieldCode') }}</label><input v-model="form.code" required maxlength="20" /></div>
+      <div class="field"><label>{{ t('dept.fieldName') }}</label><input v-model="form.name" required maxlength="200" /></div>
+      <div class="field"><label>{{ t('common.description') }}</label><textarea v-model="form.description" maxlength="500" /></div>
       <div class="modal-foot">
-        <button type="button" class="btn-secondary" @click="showForm = false">Hủy</button>
-        <button class="btn">Lưu</button>
+        <button type="button" class="btn-secondary" @click="showForm = false">{{ t('common.cancel') }}</button>
+        <button class="btn">{{ t('common.save') }}</button>
       </div>
     </form>
   </Modal>

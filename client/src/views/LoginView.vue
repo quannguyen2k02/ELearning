@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { errorMessage } from '../api/http'
+import { t } from '../i18n'
+import LanguageSwitcher from '../components/LanguageSwitcher.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -29,22 +31,23 @@ async function submit() {
   <div class="login-wrap">
     <form class="card login-card" @submit.prevent="submit">
       <h1>📚 E-Learning</h1>
-      <p class="muted">Đăng nhập bằng mã nhân viên</p>
+      <p class="muted">{{ t('login.subtitle') }}</p>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
       <div class="field">
-        <label>Mã nhân viên</label>
+        <label>{{ t('login.code') }}</label>
         <input v-model="code" autocomplete="username" autofocus required />
       </div>
       <div class="field">
-        <label>Mật khẩu</label>
+        <label>{{ t('login.password') }}</label>
         <input v-model="password" type="password" autocomplete="current-password" required />
       </div>
       <button class="btn" style="width: 100%" :disabled="loading">
-        {{ loading ? 'Đang đăng nhập...' : 'Đăng nhập' }}
+        {{ loading ? t('login.submitting') : t('login.submit') }}
       </button>
       <p class="muted small" style="margin-top: 14px">
-        Tài khoản mẫu: ADMIN01 / MGR01 / MEN01 / IDL01 / IDL02 — mật khẩu <span class="mono">Password@123</span>
+        {{ t('login.demo') }} <span class="mono">Password@123</span>
       </p>
+      <LanguageSwitcher class="lang-switch lang-switch-login" />
     </form>
   </div>
 </template>

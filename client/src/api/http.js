@@ -1,5 +1,7 @@
 import axios from 'axios'
 
+import { t, locale } from '../i18n'
+
 export const TOKEN_KEY = 'elearning_token'
 
 const http = axios.create({ baseURL: '/api' })
@@ -7,6 +9,7 @@ const http = axios.create({ baseURL: '/api' })
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) config.headers.Authorization = `Bearer ${token}`
+  config.headers['Accept-Language'] = locale.value === 'zh' ? 'zh-CN' : locale.value
   return config
 })
 
@@ -27,9 +30,9 @@ export function errorMessage(error) {
   const data = error?.response?.data
   if (data?.errors) return Object.values(data.errors).flat().join(' ')
   if (data?.detail) return data.detail
-  if (error?.response?.status === 403) return 'Bạn không có quyền thực hiện thao tác này.'
-  if (error?.response?.status === 413) return 'File quá lớn.'
-  return error?.message || 'Đã xảy ra lỗi.'
+  if (error?.response?.status === 403) return t('err.forbidden')
+  if (error?.response?.status === 413) return t('err.tooLarge')
+  return error?.message || t('err.generic')
 }
 
 export default http

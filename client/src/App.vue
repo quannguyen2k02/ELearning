@@ -3,6 +3,9 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useNotificationStore } from './stores/notifications'
+import { t } from './i18n'
+import { roleLabel } from './utils/format'
+import LanguageSwitcher from './components/LanguageSwitcher.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -28,18 +31,19 @@ function logout() {
     <aside class="sidebar">
       <div class="brand">📚 E-Learning</div>
       <nav>
-        <router-link to="/documents">Tài liệu</router-link>
-        <router-link v-if="auth.canViewEmployees" to="/employees">Hồ sơ nhân viên</router-link>
-        <router-link v-if="auth.canViewDepartments" to="/departments">Bộ phận</router-link>
+        <router-link to="/documents">{{ t('nav.documents') }}</router-link>
+        <router-link v-if="auth.canViewEmployees" to="/employees">{{ t('nav.employees') }}</router-link>
+        <router-link v-if="auth.canViewDepartments" to="/departments">{{ t('nav.departments') }}</router-link>
         <router-link to="/plans">
-          Kế hoạch đào tạo
+          {{ t('nav.plans') }}
           <span v-if="notif.hasAlert" class="dot-red" :title="notif.message" />
         </router-link>
       </nav>
       <div v-if="auth.user" class="user">
         <div class="name">{{ auth.user.fullName }}</div>
-        <div class="small">{{ auth.user.employeeCode }} · {{ auth.user.role }}</div>
-        <button class="btn-secondary btn-sm" @click="logout">Đăng xuất</button>
+        <div class="small">{{ auth.user.employeeCode }} · {{ roleLabel(auth.user.role) }}</div>
+        <LanguageSwitcher class="lang-switch" />
+        <button class="btn-secondary btn-sm" @click="logout">{{ t('nav.logout') }}</button>
       </div>
     </aside>
     <main class="content">

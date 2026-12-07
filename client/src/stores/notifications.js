@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { planApi } from '../api'
+import { t } from '../i18n'
 
 let timer = null
 
@@ -10,9 +11,9 @@ export const useNotificationStore = defineStore('notifications', {
     hasAlert: (s) => s.pendingPlans > 0,
     message: (s) => {
       if (!s.pendingPlans) return ''
-      let text = `Bạn có ${s.pendingPlans} kế hoạch đào tạo chưa hoàn thành`
-      if (s.overduePlans) text += `, trong đó ${s.overduePlans} kế hoạch có việc quá hạn`
-      return text
+      return s.overduePlans
+        ? t('notif.pendingOverdue', { n: s.pendingPlans, o: s.overduePlans })
+        : t('notif.pending', { n: s.pendingPlans })
     }
   },
   actions: {
