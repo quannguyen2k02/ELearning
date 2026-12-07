@@ -3,8 +3,9 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useNotificationStore } from './stores/notifications'
-import { initials } from './utils/format'
-import Icon from './components/Icon.vue'
+import { t } from './i18n'
+import { roleLabel } from './utils/format'
+import LanguageSwitcher from './components/LanguageSwitcher.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -37,22 +38,20 @@ function logout() {
       </div>
 
       <nav>
-        <router-link to="/documents"><Icon name="file" /><span>Tài liệu</span></router-link>
-        <router-link v-if="auth.canViewEmployees" to="/employees"><Icon name="users" /><span>Hồ sơ nhân viên</span></router-link>
-        <router-link v-if="auth.canViewDepartments" to="/departments"><Icon name="building" /><span>Bộ phận</span></router-link>
+        <router-link to="/documents">{{ t('nav.documents') }}</router-link>
+        <router-link v-if="auth.canViewEmployees" to="/employees">{{ t('nav.employees') }}</router-link>
+        <router-link v-if="auth.canViewDepartments" to="/departments">{{ t('nav.departments') }}</router-link>
         <router-link to="/plans">
-          <Icon name="clipboard" /><span>Kế hoạch đào tạo</span>
+          {{ t('nav.plans') }}
           <span v-if="notif.hasAlert" class="dot-red" :title="notif.message" />
         </router-link>
       </nav>
 
       <div v-if="auth.user" class="user">
-        <span class="avatar">{{ initials(auth.user.fullName) }}</span>
-        <div class="user-info">
-          <div class="name">{{ auth.user.fullName }}</div>
-          <div class="meta">{{ auth.user.role }}, {{ auth.user.departmentName }}</div>
-        </div>
-        <button class="icon-btn" title="Đăng xuất" aria-label="Đăng xuất" @click="logout"><Icon name="logout" /></button>
+        <div class="name">{{ auth.user.fullName }}</div>
+        <div class="small">{{ auth.user.employeeCode }} · {{ roleLabel(auth.user.role) }}</div>
+        <LanguageSwitcher class="lang-switch" />
+        <button class="btn-secondary btn-sm" @click="logout">{{ t('nav.logout') }}</button>
       </div>
     </aside>
 

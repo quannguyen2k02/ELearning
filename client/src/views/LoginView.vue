@@ -3,8 +3,13 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { errorMessage } from '../api/http'
+<<<<<<< HEAD
 import Icon from '../components/Icon.vue'
 import TaskStrip from '../components/TaskStrip.vue'
+=======
+import { t } from '../i18n'
+import LanguageSwitcher from '../components/LanguageSwitcher.vue'
+>>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -28,6 +33,7 @@ async function submit() {
 </script>
 
 <template>
+<<<<<<< HEAD
   <div class="login">
     <section class="login-side">
       <div class="brand" style="padding: 0">
@@ -75,5 +81,28 @@ async function submit() {
         </div>
       </form>
     </section>
+=======
+  <div class="login-wrap">
+    <form class="card login-card" @submit.prevent="submit">
+      <h1>📚 E-Learning</h1>
+      <p class="muted">{{ t('login.subtitle') }}</p>
+      <div v-if="error" class="alert alert-error">{{ error }}</div>
+      <div class="field">
+        <label>{{ t('login.code') }}</label>
+        <input v-model="code" autocomplete="username" autofocus required />
+      </div>
+      <div class="field">
+        <label>{{ t('login.password') }}</label>
+        <input v-model="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button class="btn" style="width: 100%" :disabled="loading">
+        {{ loading ? t('login.submitting') : t('login.submit') }}
+      </button>
+      <p class="muted small" style="margin-top: 14px">
+        {{ t('login.demo') }} <span class="mono">Password@123</span>
+      </p>
+      <LanguageSwitcher class="lang-switch lang-switch-login" />
+    </form>
+>>>>>>> 32ef4d97526906b61744622fab65f5a7d2282a94
   </div>
 </template>
