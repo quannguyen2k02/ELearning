@@ -279,5 +279,12 @@ export default {
   'pc.addTaskBtn': "Add sub-task",
   'pc.removeRow': "Remove row",
   'pd.progress': "{done} of {total} sub-tasks completed ({pct}%)",
-  'ts.aria': "{done} of {total} sub-tasks completed"
+  'ts.aria': "{done} of {total} sub-tasks completed",
+  'pwd.title': 'Change password',
+  'pwd.current': 'Current password',
+  'pwd.new': 'New password (at least 6 characters)',
+  'pwd.confirm': 'Confirm new password',
+  'pwd.mismatch': 'The passwords do not match.',
+  'pwd.same': 'The new password must differ from the current one.',
+  'pwd.success': 'Your password has been changed.'
 }

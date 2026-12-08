@@ -279,5 +279,12 @@ export default {
   'pc.addTaskBtn': "添加子任务",
   'pc.removeRow': "删除此行",
   'pd.progress': "已完成 {done}/{total} 个子任务（{pct}%）",
-  'ts.aria': "已完成 {done}/{total} 个子任务"
+  'ts.aria': "已完成 {done}/{total} 个子任务",
+  'pwd.title': '修改密码',
+  'pwd.current': '当前密码',
+  'pwd.new': '新密码（至少 6 个字符）',
+  'pwd.confirm': '确认新密码',
+  'pwd.mismatch': '两次输入的密码不一致。',
+  'pwd.same': '新密码不能与当前密码相同。',
+  'pwd.success': '密码已修改。'
 }

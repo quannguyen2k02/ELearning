@@ -279,5 +279,12 @@ export default {
   'pc.addTaskBtn': "Thêm kế hoạch nhỏ",
   'pc.removeRow': "Xóa dòng",
   'pd.progress': "{done} trên {total} kế hoạch nhỏ đã hoàn thành ({pct}%)",
-  'ts.aria': "{done} trên {total} kế hoạch nhỏ đã hoàn thành"
+  'ts.aria': "{done} trên {total} kế hoạch nhỏ đã hoàn thành",
+  'pwd.title': 'Đổi mật khẩu',
+  'pwd.current': 'Mật khẩu hiện tại',
+  'pwd.new': 'Mật khẩu mới (tối thiểu 6 ký tự)',
+  'pwd.confirm': 'Nhập lại mật khẩu mới',
+  'pwd.mismatch': 'Mật khẩu nhập lại không khớp.',
+  'pwd.same': 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+  'pwd.success': 'Đã đổi mật khẩu.'
 }
