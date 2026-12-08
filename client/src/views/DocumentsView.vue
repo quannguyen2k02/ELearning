@@ -194,8 +194,8 @@ async function remove(doc) {
             </td>
             <td>
               <div class="actions">
-                <a v-if="canPreview(d)" class="btn btn-sm" :href="viewUrl(d)" target="_blank" rel="noopener"><Icon name="eye" :size="15" /> {{ t('common.view') }}</a>
-                <a class="btn-secondary btn-sm" :href="documentApi.fileUrl(d.id, true)"><Icon name="download" :size="15" /> {{ t('common.download') }}</a>
+                <a v-if="canPreview(d)" class="btn btn-sm" :href="viewUrl(d)" target="_blank" rel="noopener" :title="t('common.view')" :aria-label="t('common.view')"><Icon name="eye" :size="15" /></a>
+                <a class="btn-secondary btn-sm" :href="documentApi.fileUrl(d.id, true)" :title="t('common.download')" :aria-label="t('common.download')"><Icon name="download" :size="15" /></a>
                 <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" :title="t('doc.deleteTip')" :aria-label="t('doc.deleteTip')" @click="remove(d)">
                   <Icon name="trash" :size="15" />
                 </button>
