@@ -12,6 +12,7 @@ namespace ELearning.Application.TrainingPlans;
 public interface ITrainingPlanService
 {
     Task<PagedResult<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery query, CancellationToken ct);
+    Task<TrainingPlanStatsDto> GetStatsAsync(CancellationToken ct);
     Task<List<AssigneeDto>> ListAssigneesAsync(CancellationToken ct);
     Task<PlanNotificationDto> GetNotificationsAsync(CancellationToken ct);
     Task<TrainingPlanDetailDto> GetAsync(int id, CancellationToken ct);
@@ -105,6 +106,54 @@ public class TrainingPlanService : ITrainingPlanService
         var now = DateTime.UtcNow;
         return new PagedResult<TrainingPlanSummaryDto>(
             plans.Select(p => TrainingPlanMapper.ToSummary(p, now)).ToList(), total, page, pageSize);
+    }
+
+    // Dashboard:
+    //  - Received: Admin/Manager xem tổng quan theo phạm vi quyền; Mentor/IDL chỉ kế hoạch được giao cho mình.
+    //  - Given: kế hoạch chính người đăng nhập đã giao cho người khác (Mentor/Manager/Admin).
+    public async Task<TrainingPlanStatsDto> GetStatsAsync(CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var visible = Visible(_db.TrainingPlans.AsNoTracking());
+        var me = _user.Id;
+
+        var receivedQuery = _user.Role is Role.Admin or Role.Manager
+            ? visible
+            : visible.Where(p => p.EmployeeId == me);
+
+        var received = await LoadStatsGroupAsync(receivedQuery, now, ct);
+        var given = await LoadStatsGroupAsync(visible.Where(p => p.MentorId == me), now, ct);
+        return new TrainingPlanStatsDto(received, given);
+    }
+
+    // Đếm một nhóm kế hoạch (kèm kế hoạch nhỏ) ở phía database.
+    private static async Task<PlanStatsGroupDto> LoadStatsGroupAsync(
+        IQueryable<TrainingPlan> query, DateTime now, CancellationToken ct)
+    {
+        var rows = await query.Select(p => new
+        {
+            p.Status,
+            IsOverdue = p.Status == PlanStatus.InProgress && p.Deadline < now,
+            TotalTasks = p.Tasks.Count,
+            CompletedTasks = p.Tasks.Count(t => t.IsCompleted),
+            OverdueTasks = p.Tasks.Count(t => !t.IsCompleted && t.Deadline < now)
+        }).ToListAsync(ct);
+
+        // Quá hạn = kế hoạch hoặc kế hoạch nhỏ quá hạn, chỉ tính khi chưa kết thúc (chưa bị đánh giá).
+        static bool IsLate(PlanStatus status, bool isOverdue, int overdueTasks) =>
+            status is (PlanStatus.InProgress or PlanStatus.AwaitingEvaluation) && (isOverdue || overdueTasks > 0);
+
+        return new PlanStatsGroupDto(
+            TotalPlans: rows.Count,
+            CompletedPlans: rows.Count(r => r.Status is PlanStatus.Passed or PlanStatus.Failed),
+            RemainingPlans: rows.Count(r => r.Status is PlanStatus.InProgress or PlanStatus.AwaitingEvaluation),
+            InProgressPlans: rows.Count(r => r.Status == PlanStatus.InProgress),
+            AwaitingEvaluationPlans: rows.Count(r => r.Status == PlanStatus.AwaitingEvaluation),
+            PassedPlans: rows.Count(r => r.Status == PlanStatus.Passed),
+            FailedPlans: rows.Count(r => r.Status == PlanStatus.Failed),
+            OverduePlans: rows.Count(r => IsLate(r.Status, r.IsOverdue, r.OverdueTasks)),
+            TotalTasks: rows.Sum(r => r.TotalTasks),
+            CompletedTasks: rows.Sum(r => r.CompletedTasks));
     }
 
     // Cấp trên giao cho cấp dưới: Admin > Manager > Mentor > IDL.

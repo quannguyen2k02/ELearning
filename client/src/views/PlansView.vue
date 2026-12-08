@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { planApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
@@ -14,6 +14,7 @@ const auth = useAuthStore()
 
 const departments = ref([])
 const result = ref({ items: [], total: 0, page: 1, pageSize: PAGE_SIZE })
+const stats = ref(null)
 const error = ref('')
 const loading = ref(false)
 const filter = reactive({ status: '', departmentId: '', from: '', to: '', page: 1 })
@@ -37,9 +38,27 @@ async function load() {
   }
 }
 
+// Dashboard thống kê: phần nhận/phụ trách của tôi và phần tôi đã giao cho người khác.
+async function loadStats() {
+  try {
+    stats.value = await planApi.stats()
+  } catch {
+    /* lỗi thống kê không chặn danh sách */
+  }
+}
+
+// IDL không giao kế hoạch nên chỉ hiện nhóm đầu.
+const statGroups = computed(() => {
+  if (!stats.value) return []
+  const groups = [{ key: 'received', title: t(`plans.statsMain.${auth.role}`), data: stats.value.received }]
+  if (auth.role !== 'IDL') groups.push({ key: 'given', title: t('plans.statGivenTitle'), data: stats.value.given })
+  return groups
+})
+
 onMounted(async () => {
   if (auth.canViewDepartments) departments.value = await departmentApi.list() // chỉ Admin
   load()
+  loadStats()
 })
 // Đổi bộ lọc thì về trang 1
 watch(() => [filter.status, filter.departmentId, filter.from, filter.to], () => {
@@ -63,6 +82,40 @@ const percent = (p) => (p.totalTasks ? Math.round((p.completedTasks * 100) / p.t
       <div class="page-sub">{{ t(`plans.scope.${auth.role}`) }}</div>
     </div>
     <router-link v-if="auth.canAssignPlans" to="/plans/new" class="btn"><Icon name="plus" :size="16" /> {{ t('plans.newBtn') }}</router-link>
+  </div>
+
+  <!-- Dashboard: kế hoạch nhận/phụ trách và kế hoạch đã giao (mỗi nhóm 3 thẻ) -->
+  <div v-for="g in statGroups" :key="g.key" class="stats-section">
+    <div class="stats-heading">
+      <span>{{ g.title }}</span>
+      <span v-if="g.data.overduePlans" class="badge badge-red">{{ t('plans.statOverdue') }}: {{ g.data.overduePlans }}</span>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-icon"><Icon name="clipboard" :size="20" /></span>
+        <div class="stat-body">
+          <div class="stat-value">{{ g.data.totalPlans }}</div>
+          <div class="stat-label">{{ t('plans.statTotal') }}</div>
+          <div class="stat-sub">{{ t('plans.statTasks', { done: g.data.completedTasks, total: g.data.totalTasks }) }}</div>
+        </div>
+      </div>
+      <div class="stat-card stat-done">
+        <span class="stat-icon"><Icon name="check" :size="20" /></span>
+        <div class="stat-body">
+          <div class="stat-value">{{ g.data.completedPlans }}</div>
+          <div class="stat-label">{{ t('plans.statCompleted') }}</div>
+          <div class="stat-sub">{{ t('plans.statCompletedSub', { pass: g.data.passedPlans, fail: g.data.failedPlans }) }}</div>
+        </div>
+      </div>
+      <div class="stat-card stat-remaining">
+        <span class="stat-icon"><Icon name="calendar" :size="20" /></span>
+        <div class="stat-body">
+          <div class="stat-value">{{ g.data.remainingPlans }}</div>
+          <div class="stat-label">{{ t('plans.statRemaining') }}</div>
+          <div class="stat-sub">{{ t('plans.statRemainingSub', { doing: g.data.inProgressPlans, waiting: g.data.awaitingEvaluationPlans }) }}</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="card">

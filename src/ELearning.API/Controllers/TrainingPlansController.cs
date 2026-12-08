@@ -33,6 +33,11 @@ public class TrainingPlansController : ControllerBase
     public async Task<ActionResult<PagedResult<TrainingPlanSummaryDto>>> List([FromQuery] TrainingPlanQuery query, CancellationToken ct) =>
         Ok(await _service.ListAsync(query, ct));
 
+    /// <summary>Dashboard: kế hoạch được giao cho tôi và kế hoạch tôi đã giao (theo quyền xem).</summary>
+    [HttpGet("stats")]
+    public async Task<ActionResult<TrainingPlanStatsDto>> Stats(CancellationToken ct) =>
+        Ok(await _service.GetStatsAsync(ct));
+
     /// <summary>Nhân viên cấp dưới có thể được giao kế hoạch (Admin: mọi bộ phận; còn lại: cùng bộ phận).</summary>
     [HttpGet("assignees"), Authorize(Roles = Assigners)]
     public async Task<ActionResult<List<AssigneeDto>>> Assignees(CancellationToken ct) =>

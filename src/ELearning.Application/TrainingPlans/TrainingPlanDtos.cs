@@ -65,6 +65,26 @@ public record TrainingPlanDetailDto(
 /// <summary>Dữ liệu cho chấm đỏ thông báo của nhân viên được giao kế hoạch.</summary>
 public record PlanNotificationDto(int PendingPlans, int OverduePlans, int OverdueTasks);
 
+/// <summary>Một nhóm số liệu trên dashboard kế hoạch đào tạo.</summary>
+public record PlanStatsGroupDto(
+    int TotalPlans,
+    int CompletedPlans,
+    int RemainingPlans,
+    int InProgressPlans,
+    int AwaitingEvaluationPlans,
+    int PassedPlans,
+    int FailedPlans,
+    int OverduePlans,
+    int TotalTasks,
+    int CompletedTasks);
+
+/// <summary>
+/// Dashboard kế hoạch đào tạo:
+/// Received = phần nhân viên nhận/phụ trách (Admin, Manager: theo phạm vi quyền xem),
+/// Given = phần do chính nhân viên giao cho người khác.
+/// </summary>
+public record TrainingPlanStatsDto(PlanStatsGroupDto Received, PlanStatsGroupDto Given);
+
 /// <summary>Nhân viên có thể được giao kế hoạch (dùng cho dropdown khi tạo kế hoạch).</summary>
 public record AssigneeDto(int Id, string EmployeeCode, string FullName, Role Role, string DepartmentName);
 

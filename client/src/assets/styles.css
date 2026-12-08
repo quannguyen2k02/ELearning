@@ -209,6 +209,22 @@ button { font: inherit; cursor: pointer; }
 
 .pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 14px; }
 
+/* ---------- Dashboard thống kê kế hoạch đào tạo ---------- */
+.stats-section { margin-bottom: 16px; }
+.stats-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.stat-card {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+}
+.stat-icon { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; background: var(--brand-tint); color: var(--brand); }
+.stat-card.stat-done .stat-icon { background: #dff1e6; color: #1b6b3a; }
+.stat-card.stat-remaining .stat-icon { background: var(--amber-tint); color: var(--amber-ink); }
+.stat-body { min-width: 0; }
+.stat-value { font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-top: 2px; }
+.stat-sub { font-size: 12px; color: var(--ink-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------- Thẻ chia tab kiểu bìa kẹp hồ sơ ---------- */
 .tabs { display: flex; gap: 4px; padding-left: 14px; margin-bottom: -1px; position: relative; z-index: 2; }
 .tabs button {
@@ -323,6 +339,7 @@ video, .viewer-img { width: 100%; max-height: 70vh; background: #000; border-rad
   .login-side { padding: 28px 24px; gap: 24px; }
   .login-side h2 { font-size: 22px; }
   .tabs button { flex: 1; padding: 0 12px; }
+  .sidebar .lang-switch { width: auto; margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -334,7 +351,17 @@ video, .viewer-img { width: 100%; max-height: 70vh; background: #000; border-rad
 .date-range input { width: 150px; }
 
 /* ---- Language switcher ---- */
-.lang-switch { width: 100%; padding: 6px 8px; font-size: 13px; border-radius: 8px; cursor: pointer; }
-.sidebar .lang-switch { margin-top: 10px; background: rgba(255, 255, 255, .08); color: #e5e7eb; border: 1px solid rgba(255, 255, 255, .18); }
-.sidebar .lang-switch option { color: #111827; }
+/* Dùng cùng bảng màu với phần còn lại của giao diện (xám lục + xanh ngọc), không dùng màu tối. */
+.lang-switch {
+  width: 100%; height: 34px; padding: 0 10px; font-size: 12.5px; font-weight: 500;
+  color: var(--ink-2); background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--r-ctl); cursor: pointer;
+  transition: border-color .12s, box-shadow .12s, color .12s, background .12s;
+}
+.lang-switch:hover { color: var(--ink); border-color: var(--ink-3); background: var(--sunken); }
+.lang-switch:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-tint); }
+.lang-switch option { color: var(--ink); background: var(--surface); }
+/* Trong thanh bên (nền trắng): nền xám lục nhạt cho dịu mắt; hover mới nổi lên. */
+.sidebar .lang-switch { margin-top: 10px; background: var(--sunken); border-color: var(--border); }
+.sidebar .lang-switch:hover { background: var(--surface); border-color: var(--border-strong); }
 .lang-switch-login { margin-top: 16px; }
