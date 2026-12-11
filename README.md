@@ -155,3 +155,4 @@ OpenAPI JSON (môi trường Development): `/openapi/v1.json`.
 - Thẻ `<video>` / link tải không gửi được header `Authorization`, nên endpoint `/api/documents/{id}/file` nhận token qua `?access_token=`. Token nằm trong URL có thể bị lưu vào log; nếu cần chặt hơn, đổi sang cấp URL tải có hạn ngắn.
 - Tìm kiếm dùng `LIKE`; collation mặc định của MySQL 8 (`utf8mb4_0900_ai_ci`) không phân biệt hoa/thường và dấu.
 - Chưa có unit test.
+ 
