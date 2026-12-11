@@ -36,9 +36,8 @@ public class DocumentsController : ControllerBase
     public async Task<ActionResult<DocumentDto>> Get(int id, CancellationToken ct) =>
         Ok(await _service.GetAsync(id, ct));
 
-    /// <summary>Manager / Admin đẩy tài liệu mới. Mỗi lần đẩy tạo một mã mới, tên gắn thêm ngày đẩy lên.</summary>
+    /// <summary>Mọi người dùng đã đăng nhập đều đẩy được tài liệu (không-Admin chỉ cho bộ phận mình). Mỗi lần đẩy tạo một mã mới, tên gắn thêm ngày đẩy lên.</summary>
     [HttpPost]
-    [Authorize(Roles = $"{AppRoles.Manager},{AppRoles.Admin}")]
     [DisableRequestSizeLimit]
     public async Task<ActionResult<DocumentDto>> Upload([FromForm] UploadDocumentForm form, CancellationToken ct)
     {

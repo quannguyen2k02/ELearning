@@ -79,7 +79,7 @@ docker compose up -d --build
 - Tài liệu chia 2 phần lớn: **Tổng quan** và **Chuyên môn** (2 tab ở đầu trang). Mỗi tài liệu được chọn loại khi đẩy lên. Bấm tab nào thì hiện tài liệu loại đó của **bộ phận mình**; **Admin** thấy tài liệu của tất cả bộ phận (có thể lọc theo bộ phận).
 - Tra cứu (theo tên hoặc mã) chỉ trong phạm vi tài liệu nội bộ của bộ phận mình và trong tab đang chọn; Admin tra cứu được tất cả bộ phận. Quy tắc này được kiểm tra ở API, không chỉ ở giao diện.
 - Bấm tên tài liệu hoặc nút **Xem** để mở ở **tab mới**: PDF, video, âm thanh, ảnh, txt do trình duyệt hiển thị; **csv / xlsx / xlsm** mở bằng trang xem bảng của hệ thống (`/view/:id`, nhiều sheet, tối đa 15 MB và 2000 dòng đầu). `.xls` cũ, Word, PowerPoint trình duyệt không hiển thị được nên chỉ tải về.
-- Manager / Admin đẩy tài liệu (PDF, video, Excel, Word, PowerPoint, ảnh, âm thanh, txt, zip...). Chỉ nhận đuôi file trong allowlist (`Application/Common/Models/FileTypes.cs`).
+- Mọi người dùng đã đăng nhập đều đẩy được tài liệu (PDF, video, Excel, Word, PowerPoint, ảnh, âm thanh, txt, zip...). Chỉ nhận đuôi file trong allowlist (`Application/Common/Models/FileTypes.cs`).
 - Mỗi lần đẩy lên sinh **mã mới** `DOC-000001...`; **tên hiển thị = tên nhập + ngày đẩy lên** (VD `Quy trình an toàn - 2026-12-03`) nên không trùng với bản cũ.
 - Tìm theo **tên hoặc mã**, lọc theo bộ phận và loại file. Một bộ phận có nhiều tài liệu.
 - Xem trực tiếp PDF / video / ảnh / âm thanh (video hỗ trợ tua), tải về các loại còn lại.
@@ -101,7 +101,8 @@ Cấp bậc: **Admin > Manager > Mentor > IDL**. Cấp trên giao kế hoạch c
 | Chức năng | Admin | Manager | Mentor | IDL |
 |---|:-:|:-:|:-:|:-:|
 | Xem / tìm / tải tài liệu | mọi bộ phận | chỉ bộ phận mình | chỉ bộ phận mình | chỉ bộ phận mình |
-| Thêm / xóa tài liệu | mọi bộ phận | chỉ bộ phận mình | | |
+| Thêm tài liệu | mọi bộ phận | chỉ bộ phận mình | chỉ bộ phận mình | chỉ bộ phận mình |
+| Xóa tài liệu | mọi bộ phận | chỉ bộ phận mình | | |
 | Xem hồ sơ nhân viên | tất cả | chỉ bộ phận mình | | |
 | Sửa hồ sơ nhân viên, quản lý bộ phận | ✔ | | | |
 | Xem kế hoạch đào tạo | tất cả | mọi kế hoạch của bộ phận mình | kế hoạch mình giao + được giao | kế hoạch được giao |

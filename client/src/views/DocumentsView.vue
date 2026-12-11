@@ -151,7 +151,7 @@ async function remove() {
         {{ auth.isAdmin ? t('doc.subAll') : t('doc.subDept', { name: auth.user.departmentName }) }}
       </div>
     </div>
-    <button v-if="auth.canManageDocuments" class="btn" @click="openUpload"><Icon name="upload" :size="16" /> {{ t('doc.addBtn') }}</button>
+    <button v-if="auth.canUploadDocuments" class="btn" @click="openUpload"><Icon name="upload" :size="16" /> {{ t('doc.addBtn') }}</button>
   </div>
 
   <div class="tabs" role="tablist">
@@ -229,7 +229,7 @@ async function remove() {
         v-else-if="!loading"
         icon="file"
         :title="filter.keyword ? t('doc.emptyNoMatch') : t('doc.emptyNone', { category: categoryLabel(filter.category).toLowerCase() })"
-        :text="filter.keyword ? t('common.emptyFilterHint') : auth.canManageDocuments ? t('doc.emptyAddHint') : ''"
+        :text="filter.keyword ? t('common.emptyFilterHint') : auth.canUploadDocuments ? t('doc.emptyAddHint') : ''"
       />
     </div>
 

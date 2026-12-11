@@ -11,7 +11,9 @@ export const useAuthStore = defineStore('auth', {
     isLoggedIn: (s) => !!s.token,
     role: (s) => s.user?.role,
     isAdmin: (s) => s.user?.role === 'Admin',
-    // Manager & Admin được thêm / xóa tài liệu
+    // Ai đăng nhập cũng được thêm tài liệu (không-Admin chỉ cho bộ phận mình)
+    canUploadDocuments: (s) => !!s.user,
+    // Manager & Admin được xóa tài liệu
     canManageDocuments: (s) => ['Manager', 'Admin'].includes(s.user?.role),
     // Cấp trên giao cho cấp dưới: Admin > Manager > Mentor > IDL
     canAssignPlans: (s) => ['Admin', 'Manager', 'Mentor'].includes(s.user?.role),
