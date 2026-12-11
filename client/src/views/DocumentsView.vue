@@ -112,13 +112,33 @@ async function upload() {
   }
 }
 
-async function remove(doc) {
-  if (!confirm(t('doc.confirmDelete', { code: doc.code, name: doc.name }))) return
+// ---------- Xóa ----------
+const deleting = ref(null)
+const deleteBusy = ref(false)
+const deleteError = ref('')
+
+function askRemove(doc) {
+  deleting.value = doc
+  deleteError.value = ''
+}
+
+function closeRemove() {
+  if (!deleteBusy.value) deleting.value = null
+}
+
+async function remove() {
+  deleteBusy.value = true
+  deleteError.value = ''
   try {
-    await documentApi.remove(doc.id)
+    await documentApi.remove(deleting.value.id)
+    deleting.value = null
+    // Xóa phần tử cuối của trang hiện tại thì lùi về trang trước
+    if (result.value.items.length === 1 && filter.page > 1) filter.page--
     await load()
   } catch (e) {
-    error.value = errorMessage(e)
+    deleteError.value = errorMessage(e)
+  } finally {
+    deleteBusy.value = false
   }
 }
 </script>
@@ -196,7 +216,7 @@ async function remove(doc) {
               <div class="actions">
                 <a v-if="canPreview(d)" class="btn btn-sm" :href="viewUrl(d)" target="_blank" rel="noopener" :title="t('common.view')" :aria-label="t('common.view')"><Icon name="eye" :size="15" /></a>
                 <a class="btn-secondary btn-sm" :href="documentApi.fileUrl(d.id, true)" :title="t('common.download')" :aria-label="t('common.download')"><Icon name="download" :size="15" /></a>
-                <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" :title="t('doc.deleteTip')" :aria-label="t('doc.deleteTip')" @click="remove(d)">
+                <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" :title="t('doc.deleteTip')" :aria-label="t('doc.deleteTip')" @click="askRemove(d)">
                   <Icon name="trash" :size="15" />
                 </button>
               </div>
@@ -220,6 +240,18 @@ async function remove(doc) {
       <button class="btn-secondary btn-sm" :disabled="filter.page >= totalPages()" :aria-label="t('common.nextPage')" @click="go(filter.page + 1)"><Icon name="right" :size="15" /></button>
     </div>
   </div>
+
+  <!-- Xóa -->
+  <Modal v-if="deleting" :title="t('doc.deleteTip')" @close="closeRemove">
+    <form @submit.prevent="remove">
+      <div v-if="deleteError" class="alert alert-error" role="alert">{{ deleteError }}</div>
+      <p>{{ t('doc.confirmDelete', { code: deleting.code, name: deleting.name }) }}</p>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" :disabled="deleteBusy" @click="closeRemove">{{ t('common.cancel') }}</button>
+        <button class="btn-danger" :disabled="deleteBusy">{{ t('common.delete') }}</button>
+      </div>
+    </form>
+  </Modal>
 
   <!-- Upload -->
   <Modal v-if="showUpload" :title="t('doc.addTitle')" @close="!uploading && (showUpload = false)">
