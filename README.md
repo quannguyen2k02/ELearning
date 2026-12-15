@@ -59,6 +59,17 @@ Giao diện hỗ trợ tiếng Việt, English và 简体中文; đổi ngôn ng
 - Đổi thư mục lưu file sang ổ khác: đặt `Storage:RootPath` (ví dụ `E:\\ELearningData\\uploads`) trong `appsettings.Production.json` (mẫu: `src/ELearning.API/appsettings.Production.example.json`), rồi cấp quyền: `icacls "E:\ELearningData" /grant "IIS AppPool\<tên pool>:(OI)(CI)M"`.
 - Giới hạn upload: sửa cả `Upload:MaxFileSizeMb` và `maxAllowedContentLength` (byte) trong `web.config` cho khớp (mặc định 3 GB).
 
+### Deploy cả giao diện Vue lên IIS (một cổng, ví dụ 8075)
+
+API tự phục vụ giao diện nếu có thư mục `wwwroot`, nên chỉ cần một site IIS. Vue gọi `/api` cùng cổng nên không cần CORS hay reverse proxy.
+
+1. Build giao diện: `cd client && npm install && npm run build`.
+2. Chép toàn bộ nội dung `client/dist` vào `src/ELearning.API/wwwroot` (thư mục này đã được `.gitignore`).
+3. Publish API (`dotnet publish -c Release` hoặc Publish trong Visual Studio); `wwwroot` được đóng gói theo.
+4. Site IIS trỏ vào thư mục publish, binding cổng 8075. Mở `http://<máy>:8075/` là vào giao diện, `http://<máy>:8075/api/...` là API.
+
+Mỗi lần sửa giao diện cần build lại và chép lại `dist` trước khi publish.
+
 ## Chạy API bằng Docker
 
 ```bash
