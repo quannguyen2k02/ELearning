@@ -6,6 +6,7 @@ import { errorMessage } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { useNotificationStore } from '../stores/notifications'
 import Icon from '../components/Icon.vue'
+import Modal from '../components/Modal.vue'
 import TaskStrip from '../components/TaskStrip.vue'
 import {
   STATUS_CLASS, statusLabel, endOfDayIso, formatDate, formatDateTime, formatSize, toDateStr, todayStr
@@ -76,9 +77,31 @@ function onCheck(task) {
     run(() => planApi.setCompletion(plan.value.id, task.id, { completed: false }))
 }
 
+// ---------- Gỡ tệp đính kèm (hộp thoại xác nhận) ----------
+const removingFile = ref(null) // { task, att }
+const removeFileBusy = ref(false)
+const removeFileError = ref('')
+
 function removeAttachment(task, att) {
-  if (!confirm(t('pd.confirmRemoveFile', { name: att.fileName }))) return
-  run(() => planApi.removeAttachment(plan.value.id, task.id, att.id))
+  removingFile.value = { task, att }
+  removeFileError.value = ''
+}
+function closeRemoveFile() {
+  if (!removeFileBusy.value) removingFile.value = null
+}
+async function confirmRemoveFile() {
+  const { task, att } = removingFile.value
+  removeFileBusy.value = true
+  removeFileError.value = ''
+  try {
+    plan.value = await planApi.removeAttachment(plan.value.id, task.id, att.id)
+    notif.refresh()
+    removingFile.value = null
+  } catch (e) {
+    removeFileError.value = errorMessage(e)
+  } finally {
+    removeFileBusy.value = false
+  }
 }
 
 // ---------- Đặt lại deadline kế hoạch nhỏ ----------
@@ -253,5 +276,16 @@ async function remove() {
     <div v-if="canManage" style="text-align: right">
       <button class="btn-danger btn-sm" @click="remove"><Icon name="trash" :size="15" /> {{ t('pd.deletePlan') }}</button>
     </div>
+
+    <Modal v-if="removingFile" :title="t('pd.removeFile')" @close="closeRemoveFile">
+      <form @submit.prevent="confirmRemoveFile">
+        <div v-if="removeFileError" class="alert alert-error" role="alert">{{ removeFileError }}</div>
+        <p>{{ t('pd.confirmRemoveFile', { name: removingFile.att.fileName }) }}</p>
+        <div class="modal-foot">
+          <button type="button" class="btn-secondary" :disabled="removeFileBusy" @click="closeRemoveFile">{{ t('common.cancel') }}</button>
+          <button class="btn-danger" :disabled="removeFileBusy">{{ t('common.delete') }}</button>
+        </div>
+      </form>
+    </Modal>
   </template>
 </template>
