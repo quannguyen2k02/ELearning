@@ -98,9 +98,16 @@ app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi(); // /openapi/v1.json
 
+// Phục vụ giao diện Vue (client/dist chép vào wwwroot) cùng cổng với API
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+// Đường dẫn của vue-router (history mode) -> trả index.html; /api/* không bị bắt để API sai đường dẫn vẫn trả 404
+app.MapFallbackToFile("{*path:regex(^(?!api/).*$)}", "index.html");
 
 app.Run();
