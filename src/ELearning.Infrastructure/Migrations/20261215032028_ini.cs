@@ -97,6 +97,8 @@ namespace ELearning.Infrastructure.Migrations
                     FileSize = table.Column<long>(type: "bigint", nullable: false),
                     Kind = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
+                    Category = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false, defaultValue: "Overview")
+                        .Annotation("MySql:CharSet", "utf8mb4"),
                     DepartmentId = table.Column<int>(type: "int", nullable: false),
                     UploadedById = table.Column<int>(type: "int", nullable: false),
                     UploadedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
@@ -131,6 +133,7 @@ namespace ELearning.Infrastructure.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     EmployeeId = table.Column<int>(type: "int", nullable: false),
                     MentorId = table.Column<int>(type: "int", nullable: false),
+                    Deadline = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     Status = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     EvaluationComment = table.Column<string>(type: "longtext", nullable: true)
@@ -157,6 +160,32 @@ namespace ELearning.Infrastructure.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
+                name: "PlanDeadlineChange",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                    PlanId = table.Column<int>(type: "int", nullable: false),
+                    OldDeadline = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    NewDeadline = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    ChangedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    ChangedById = table.Column<int>(type: "int", nullable: false),
+                    Reason = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlanDeadlineChange", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PlanDeadlineChange_TrainingPlans_PlanId",
+                        column: x => x.PlanId,
+                        principalTable: "TrainingPlans",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
                 name: "TrainingTasks",
                 columns: table => new
                 {
@@ -169,7 +198,9 @@ namespace ELearning.Infrastructure.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Deadline = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     IsCompleted = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    CompletedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
+                    CompletedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
+                    CompletionNote = table.Column<string>(type: "varchar(2000)", maxLength: 2000, nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
                 {
@@ -202,6 +233,34 @@ namespace ELearning.Infrastructure.Migrations
                     table.PrimaryKey("PK_DeadlineChanges", x => x.Id);
                     table.ForeignKey(
                         name: "FK_DeadlineChanges_TrainingTasks_TaskId",
+                        column: x => x.TaskId,
+                        principalTable: "TrainingTasks",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                })
+                .Annotation("MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "TaskAttachments",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
+                    TaskId = table.Column<int>(type: "int", nullable: false),
+                    FileName = table.Column<string>(type: "varchar(260)", maxLength: 260, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    StoredFileName = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    ContentType = table.Column<string>(type: "varchar(150)", maxLength: 150, nullable: false)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    FileSize = table.Column<long>(type: "bigint", nullable: false),
+                    UploadedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TaskAttachments", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_TaskAttachments_TrainingTasks_TaskId",
                         column: x => x.TaskId,
                         principalTable: "TrainingTasks",
                         principalColumn: "Id",
@@ -253,6 +312,16 @@ namespace ELearning.Infrastructure.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_PlanDeadlineChange_PlanId",
+                table: "PlanDeadlineChange",
+                column: "PlanId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TaskAttachments_TaskId",
+                table: "TaskAttachments",
+                column: "TaskId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_TrainingPlans_EmployeeId",
                 table: "TrainingPlans",
                 column: "EmployeeId");
@@ -276,6 +345,12 @@ namespace ELearning.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "Documents");
+
+            migrationBuilder.DropTable(
+                name: "PlanDeadlineChange");
+
+            migrationBuilder.DropTable(
+                name: "TaskAttachments");
 
             migrationBuilder.DropTable(
                 name: "TrainingTasks");

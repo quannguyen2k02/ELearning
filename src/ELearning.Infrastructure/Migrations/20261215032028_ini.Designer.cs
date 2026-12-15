@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ELearning.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261203093825_ini")]
+    [Migration("20261215032028_ini")]
     partial class ini
     {
         /// <inheritdoc />
@@ -94,6 +94,13 @@ namespace ELearning.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Overview");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -222,6 +229,78 @@ namespace ELearning.Infrastructure.Migrations
                     b.ToTable("Employees");
                 });
 
+            modelBuilder.Entity("ELearning.Domain.Entities.PlanDeadlineChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("ChangedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("NewDeadline")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("OldDeadline")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("PlanId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId");
+
+                    b.ToTable("PlanDeadlineChange");
+                });
+
+            modelBuilder.Entity("ELearning.Domain.Entities.TaskAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("varchar(260)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.ToTable("TaskAttachments");
+                });
+
             modelBuilder.Entity("ELearning.Domain.Entities.TrainingPlan", b =>
                 {
                     b.Property<int>("Id")
@@ -231,6 +310,9 @@ namespace ELearning.Infrastructure.Migrations
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("Deadline")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Description")
@@ -277,6 +359,10 @@ namespace ELearning.Infrastructure.Migrations
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CompletionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
 
                     b.Property<DateTime>("Deadline")
                         .HasColumnType("datetime(6)");
@@ -341,6 +427,24 @@ namespace ELearning.Infrastructure.Migrations
                     b.Navigation("Department");
                 });
 
+            modelBuilder.Entity("ELearning.Domain.Entities.PlanDeadlineChange", b =>
+                {
+                    b.HasOne("ELearning.Domain.Entities.TrainingPlan", null)
+                        .WithMany("DeadlineChanges")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ELearning.Domain.Entities.TaskAttachment", b =>
+                {
+                    b.HasOne("ELearning.Domain.Entities.TrainingTask", null)
+                        .WithMany("Attachments")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ELearning.Domain.Entities.TrainingPlan", b =>
                 {
                     b.HasOne("ELearning.Domain.Entities.Employee", "Employee")
@@ -378,11 +482,15 @@ namespace ELearning.Infrastructure.Migrations
 
             modelBuilder.Entity("ELearning.Domain.Entities.TrainingPlan", b =>
                 {
+                    b.Navigation("DeadlineChanges");
+
                     b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("ELearning.Domain.Entities.TrainingTask", b =>
                 {
+                    b.Navigation("Attachments");
+
                     b.Navigation("DeadlineChanges");
                 });
 #pragma warning restore 612, 618
