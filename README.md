@@ -88,6 +88,7 @@ docker compose up -d --build
 
 **Tài liệu**
 - Tài liệu chia 2 phần lớn: **Tổng quan** và **Chuyên môn** (2 tab ở đầu trang). Mỗi tài liệu được chọn loại khi đẩy lên. Bấm tab nào thì hiện tài liệu loại đó của **bộ phận mình**; **Admin** thấy tài liệu của tất cả bộ phận (có thể lọc theo bộ phận).
+- Tài liệu được tổ chức theo **thư mục phân cấp** (giống folder của Windows): mỗi thư mục có thể chứa tài liệu và thư mục con, không giới hạn độ sâu. Manager / Admin tạo, đổi tên, xóa thư mục; chỉ xóa được thư mục rỗng. Điều hướng bằng breadcrumb, bấm thư mục để mở.
 - Tra cứu (theo tên hoặc mã) chỉ trong phạm vi tài liệu nội bộ của bộ phận mình và trong tab đang chọn; Admin tra cứu được tất cả bộ phận. Quy tắc này được kiểm tra ở API, không chỉ ở giao diện.
 - Bấm tên tài liệu hoặc nút **Xem** để mở ở **tab mới**: PDF, video, âm thanh, ảnh, txt do trình duyệt hiển thị; **csv / xlsx / xlsm** mở bằng trang xem bảng của hệ thống (`/view/:id`, nhiều sheet, tối đa 15 MB và 2000 dòng đầu). `.xls` cũ, Word, PowerPoint trình duyệt không hiển thị được nên chỉ tải về.
 - Mọi người dùng đã đăng nhập đều đẩy được tài liệu (PDF, video, Excel, Word, PowerPoint, ảnh, âm thanh, txt, zip...). Chỉ nhận đuôi file trong allowlist (`Application/Common/Models/FileTypes.cs`).
@@ -132,7 +133,9 @@ Giả định: bộ phận của một kế hoạch là bộ phận của **nhâ
 ```
 POST   /api/auth/login                      GET /api/auth/me
 GET    /api/documents?category=Overview|Professional&keyword=&departmentId=&kind=&page=
-POST   /api/documents          (multipart: Title, Description, DepartmentId, Category, File)
+GET    /api/documents/browse?category=&folderId=&departmentId=&keyword=&kind=&page=   (nội dung thư mục + breadcrumb)
+POST   /api/documents/folders               PUT/DELETE /api/documents/folders/{id}    (Manager/Admin)
+POST   /api/documents          (multipart: Title, Description, DepartmentId, Category, FolderId?, File)
 GET    /api/documents/{id}/file?download=true|false
 DELETE /api/documents/{id}
 GET/POST/PUT/DELETE /api/departments            (chỉ Admin)

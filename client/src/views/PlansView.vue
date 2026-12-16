@@ -47,12 +47,12 @@ async function loadStats() {
   }
 }
 
-// IDL không giao kế hoạch nên chỉ hiện nhóm đầu.
+// IDL không giao kế hoạch nên chỉ hiện nhóm đầu; nhóm chưa có kế hoạch nào thì ẩn cho gọn.
 const statGroups = computed(() => {
   if (!stats.value) return []
   const groups = [{ key: 'received', title: t(`plans.statsMain.${auth.role}`), data: stats.value.received }]
   if (auth.role !== 'IDL') groups.push({ key: 'given', title: t('plans.statGivenTitle'), data: stats.value.given })
-  return groups
+  return groups.filter((g) => g.data.totalPlans > 0)
 })
 
 onMounted(async () => {

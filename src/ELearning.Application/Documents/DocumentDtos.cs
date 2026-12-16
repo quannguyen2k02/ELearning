@@ -14,6 +14,7 @@ public record DocumentDto(
     long FileSize,
     DocumentKind Kind,
     DocumentCategory Category,
+    int? FolderId,
     string ContentType,
     int DepartmentId,
     string DepartmentName,
@@ -39,6 +40,7 @@ public record UploadDocumentCommand(
     string? Description,
     int DepartmentId,
     DocumentCategory Category,
+    int? FolderId,
     string FileName,
     long Length,
     Stream Content);
@@ -48,6 +50,7 @@ public record DocumentFile(Stream Content, string ContentType, string FileName);
 public static class DocumentMapper
 {
     public static DocumentDto ToDto(Document d) => new(
-        d.Id, d.Code, d.Name, d.Title, d.Description, d.FileName, d.FileSize, d.Kind, d.Category, d.ContentType,
-        d.DepartmentId, d.Department?.Name ?? "", d.UploadedById, d.UploadedBy?.FullName ?? "", d.UploadedAt);
+        d.Id, d.Code, d.Name, d.Title, d.Description, d.FileName, d.FileSize, d.Kind, d.Category, d.FolderId,
+        d.ContentType, d.DepartmentId, d.Department?.Name ?? "", d.UploadedById, d.UploadedBy?.FullName ?? "",
+        d.UploadedAt);
 }

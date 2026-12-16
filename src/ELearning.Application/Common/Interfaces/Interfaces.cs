@@ -9,6 +9,7 @@ public interface IAppDbContext
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }
     DbSet<Document> Documents { get; }
+    DbSet<DocumentFolder> DocumentFolders { get; }
     DbSet<TrainingPlan> TrainingPlans { get; }
     DbSet<TrainingTask> TrainingTasks { get; }
     DbSet<DeadlineChange> DeadlineChanges { get; }

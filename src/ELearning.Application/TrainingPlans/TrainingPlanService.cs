@@ -177,7 +177,7 @@ public class TrainingPlanService : ITrainingPlanService
             .ToList();
     }
 
-    // Chấm đỏ: nhân viên có kế hoạch được giao mà chưa hoàn thành (kể cả đã quá hạn).
+    // Chấm đỏ: nhân viên có kế hoạch được giao mà chưa hoàn thành (kể cả đã quá hạn).  
     public async Task<PlanNotificationDto> GetNotificationsAsync(CancellationToken ct)
     {
         var me = _user.Id;

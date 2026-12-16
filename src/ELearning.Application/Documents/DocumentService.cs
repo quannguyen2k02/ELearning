@@ -90,6 +90,18 @@ public class DocumentService : IDocumentService
         if (!await _db.Departments.AnyAsync(d => d.Id == cmd.DepartmentId, ct))
             throw new DomainException("Bộ phận không tồn tại.");
 
+        if (cmd.FolderId.HasValue)
+        {
+            var folder = await _db.DocumentFolders.FirstOrDefaultAsync(f => f.Id == cmd.FolderId.Value, ct)
+                ?? throw new DomainException("Thư mục không tồn tại.");
+            if (_user.Role != Role.Admin && folder.DepartmentId != _user.DepartmentId)
+                throw new ForbiddenException("Bạn chỉ được đẩy tài liệu vào thư mục của bộ phận mình.");
+            if (folder.DepartmentId != cmd.DepartmentId)
+                throw new DomainException("Bộ phận của tài liệu không khớp với thư mục.");
+            if (folder.Category != cmd.Category)
+                throw new DomainException("Loại tài liệu không khớp với thư mục.");
+        }
+
         var title = cmd.Title.Trim();
         // Giờ Việt Nam (UTC+7, không có giờ mùa hè) để ngày trên tên khớp với ngày người dùng thấy.
         var uploadedAt = DateTime.UtcNow;
@@ -109,6 +121,7 @@ public class DocumentService : IDocumentService
             FileSize = cmd.Length,
             Kind = kind,
             Category = cmd.Category,
+            FolderId = cmd.FolderId,
             DepartmentId = cmd.DepartmentId,
             UploadedById = _user.Id,
             UploadedAt = uploadedAt

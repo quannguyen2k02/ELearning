@@ -29,6 +29,10 @@ public class Document
     public int DepartmentId { get; set; }
     public Department Department { get; set; } = null!;
 
+    /// <summary>Thư mục chứa tài liệu; null = nằm ở thư mục gốc.</summary>
+    public int? FolderId { get; set; }
+    public DocumentFolder? Folder { get; set; }
+
     public int UploadedById { get; set; }
     public Employee UploadedBy { get; set; } = null!;
 

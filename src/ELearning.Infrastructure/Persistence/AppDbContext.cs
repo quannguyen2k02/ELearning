@@ -13,6 +13,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<Document> Documents => Set<Document>();
+    public DbSet<DocumentFolder> DocumentFolders => Set<DocumentFolder>();
     public DbSet<TrainingPlan> TrainingPlans => Set<TrainingPlan>();
     public DbSet<TrainingTask> TrainingTasks => Set<TrainingTask>();
     public DbSet<DeadlineChange> DeadlineChanges => Set<DeadlineChange>();
@@ -60,6 +61,23 @@ public class AppDbContext : DbContext, IAppDbContext
                 .HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.UploadedBy).WithMany()
                 .HasForeignKey(x => x.UploadedById).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Folder).WithMany(f => f.Documents)
+                .HasForeignKey(x => x.FolderId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<DocumentFolder>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(500);
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.DepartmentId, x.Category, x.ParentId });
+            // Tự tham chiếu: chặn xóa khi còn thư mục con (service kiểm tra thêm tài liệu bên trong).
+            e.HasOne(x => x.Parent).WithMany(x => x.Children)
+                .HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Department).WithMany()
+                .HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.CreatedBy).WithMany()
+                .HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<TrainingPlan>(e =>

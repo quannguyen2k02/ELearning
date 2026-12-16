@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { documentApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
@@ -15,25 +15,41 @@ const router = useRouter()
 
 const departments = ref([])
 const result = ref({ items: [], total: 0, page: 1, pageSize: 15 })
+const folders = ref([])
+const breadcrumb = ref([])
+const currentFolder = ref(null)
+const currentFolderId = ref(null)
 const loading = ref(false)
 const error = ref('')
 
 const filter = reactive({ category: 'Overview', keyword: '', departmentId: '', kind: '', page: 1 })
+const searching = computed(() => !!filter.keyword.trim())
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    result.value = await documentApi.search({
+    const data = await documentApi.browse({
       category: filter.category,
-      keyword: filter.keyword || undefined,
+      folderId: currentFolderId.value || undefined,
       departmentId: filter.departmentId || undefined,
+      keyword: filter.keyword || undefined,
       kind: filter.kind || undefined,
       page: filter.page,
       pageSize: 15
     })
+    result.value = data.documents
+    folders.value = data.folders
+    breadcrumb.value = data.breadcrumb
+    currentFolder.value = data.currentFolder
   } catch (e) {
     error.value = errorMessage(e)
+    // Thư mục không còn tồn tại (bị xóa, đổi bộ phận...): quay về gốc.
+    if (currentFolderId.value) {
+      currentFolderId.value = null
+      currentFolder.value = null
+      await load()
+    }
   } finally {
     loading.value = false
   }
@@ -44,7 +60,10 @@ watch(() => filter.keyword, () => {
   clearTimeout(timer)
   timer = setTimeout(() => { filter.page = 1; load() }, 300)
 })
-watch(() => [filter.category, filter.departmentId, filter.kind], () => { filter.page = 1; load() })
+// Đổi tab / bộ phận thì quay về thư mục gốc của phạm vi mới.
+watch(() => filter.category, () => { currentFolderId.value = null; filter.page = 1; load() })
+watch(() => filter.departmentId, () => { currentFolderId.value = null; filter.page = 1; load() })
+watch(() => filter.kind, () => { filter.page = 1; load() })
 
 onMounted(async () => {
   // Chỉ Admin được xem danh sách bộ phận; vai trò khác bị giới hạn ở bộ phận của mình.
@@ -54,6 +73,10 @@ onMounted(async () => {
 
 const totalPages = () => Math.max(1, Math.ceil(result.value.total / result.value.pageSize))
 function go(p) { filter.page = p; load() }
+
+// ---------- Điều hướng thư mục ----------
+function openFolder(f) { currentFolderId.value = f.id; filter.page = 1; load() }
+function goToFolder(f) { currentFolderId.value = f ? f.id : null; filter.page = 1; load() }
 
 // ---------- Xem / tải ----------
 // - PDF, video, âm thanh, ảnh, txt: trình duyệt tự hiển thị -> mở file ở tab mới.
@@ -75,8 +98,8 @@ function openUpload() {
   Object.assign(form, {
     title: '',
     description: '',
-    category: filter.category,
-    departmentId: auth.isAdmin ? filter.departmentId || '' : auth.user.departmentId,
+    category: currentFolder.value?.category ?? filter.category,
+    departmentId: currentFolder.value?.departmentId ?? (auth.isAdmin ? filter.departmentId || '' : auth.user.departmentId),
     file: null
   })
   uploadError.value = ''
@@ -98,6 +121,7 @@ async function upload() {
   fd.append('Description', form.description || '')
   fd.append('DepartmentId', form.departmentId)
   fd.append('Category', form.category)
+  if (currentFolderId.value) fd.append('FolderId', currentFolderId.value)
   fd.append('File', form.file)
   uploading.value = true
   try {
@@ -112,33 +136,70 @@ async function upload() {
   }
 }
 
-// ---------- Xóa ----------
-const deleting = ref(null)
-const deleteBusy = ref(false)
-const deleteError = ref('')
-
-function askRemove(doc) {
-  deleting.value = doc
-  deleteError.value = ''
-}
-
-function closeRemove() {
-  if (!deleteBusy.value) deleting.value = null
-}
-
-async function remove() {
-  deleteBusy.value = true
-  deleteError.value = ''
+async function remove(doc) {
+  if (!confirm(t('doc.confirmDelete', { code: doc.code, name: doc.name }))) return
   try {
-    await documentApi.remove(deleting.value.id)
-    deleting.value = null
-    // Xóa phần tử cuối của trang hiện tại thì lùi về trang trước
-    if (result.value.items.length === 1 && filter.page > 1) filter.page--
+    await documentApi.remove(doc.id)
     await load()
   } catch (e) {
-    deleteError.value = errorMessage(e)
+    error.value = errorMessage(e)
+  }
+}
+
+// ---------- Tạo / đổi tên / xóa thư mục ----------
+const showFolder = ref(false)
+const folderForm = reactive({ name: '', description: '', departmentId: '' })
+const folderError = ref('')
+const folderSaving = ref(false)
+
+function openFolderForm() {
+  Object.assign(folderForm, {
+    name: '',
+    description: '',
+    departmentId: currentFolder.value?.departmentId ?? (auth.isAdmin ? filter.departmentId || '' : auth.user.departmentId)
+  })
+  folderError.value = ''
+  showFolder.value = true
+}
+
+async function createFolder() {
+  folderError.value = ''
+  folderSaving.value = true
+  try {
+    await documentApi.createFolder({
+      name: folderForm.name,
+      description: folderForm.description || null,
+      parentId: currentFolderId.value || null,
+      category: currentFolder.value?.category ?? filter.category,
+      departmentId: folderForm.departmentId
+    })
+    showFolder.value = false
+    await load()
+  } catch (e) {
+    folderError.value = errorMessage(e)
   } finally {
-    deleteBusy.value = false
+    folderSaving.value = false
+  }
+}
+
+async function renameFolder(f) {
+  const name = prompt(t('folder.renamePrompt', { name: f.name }), f.name)
+  if (!name || name === f.name) return
+  try {
+    await documentApi.updateFolder(f.id, { name, description: f.description })
+    await load()
+  } catch (e) {
+    error.value = errorMessage(e)
+  }
+}
+
+async function removeFolder(f) {
+  if (!confirm(t('folder.confirmDelete', { name: f.name }))) return
+  try {
+    await documentApi.removeFolder(f.id)
+    await load()
+  } catch (e) {
+    error.value = errorMessage(e)
   }
 }
 </script>
@@ -151,7 +212,14 @@ async function remove() {
         {{ auth.isAdmin ? t('doc.subAll') : t('doc.subDept', { name: auth.user.departmentName }) }}
       </div>
     </div>
-    <button v-if="auth.canUploadDocuments" class="btn" @click="openUpload"><Icon name="upload" :size="16" /> {{ t('doc.addBtn') }}</button>
+    <div class="actions">
+      <button v-if="auth.canManageDocuments" class="btn-secondary" @click="openFolderForm">
+        <Icon name="folder" :size="16" /> {{ t('folder.new') }}
+      </button>
+      <button v-if="auth.canManageDocuments" class="btn" @click="openUpload">
+        <Icon name="upload" :size="16" /> {{ t('doc.addBtn') }}
+      </button>
+    </div>
   </div>
 
   <div class="tabs" role="tablist">
@@ -164,6 +232,23 @@ async function remove() {
   </div>
 
   <div class="card">
+    <!-- Đường dẫn thư mục -->
+    <nav v-if="!searching && breadcrumb.length" class="crumbs" :aria-label="t('folder.path')">
+      <button class="crumb" @click="goToFolder(null)"><Icon name="home" :size="14" /> {{ t('folder.root') }}</button>
+      <template v-for="(c, i) in breadcrumb" :key="c.id">
+        <span class="crumb-sep">/</span>
+        <button class="crumb" :class="{ current: i === breadcrumb.length - 1 }" :disabled="i === breadcrumb.length - 1" @click="goToFolder(c)">
+          {{ c.name }}
+        </button>
+      </template>
+    </nav>
+
+    <!-- Thống kê nhanh nội dung thư mục hiện tại -->
+    <div v-if="folders.length || result.total" class="list-meta">
+      <span class="chip"><Icon name="folder" :size="14" /> {{ t('folder.items', { folders: folders.length, docs: result.total }) }}</span>
+      <span v-if="searching" class="chip">{{ t('doc.searchingIn', { keyword: filter.keyword }) }}</span>
+    </div>
+
     <div class="toolbar">
       <div class="search">
         <Icon name="search" :size="16" />
@@ -173,7 +258,7 @@ async function remove() {
           :aria-label="t('doc.searchAria')"
         />
       </div>
-      <select v-if="auth.isAdmin" v-model="filter.departmentId" :aria-label="t('doc.filterDeptAria')">
+      <select v-if="auth.isAdmin && !currentFolderId" v-model="filter.departmentId" :aria-label="t('doc.filterDeptAria')">
         <option value="">{{ t('common.allDepartments') }}</option>
         <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
       </select>
@@ -185,11 +270,28 @@ async function remove() {
 
     <div v-if="error" class="alert alert-error" role="alert">{{ error }}</div>
 
+    <!-- Thư mục con (kiểu folder của Windows) -->
+    <div v-if="folders.length" class="folder-grid">
+      <div v-for="f in folders" :key="f.id" class="folder-tile">
+        <button class="folder-open" :title="t('folder.open')" @click="openFolder(f)">
+          <span class="folder-icon"><Icon name="folder" :size="20" /></span>
+          <span class="folder-info">
+            <span class="folder-name">{{ f.name }}</span>
+            <span class="muted small">{{ t('folder.items', { folders: f.folderCount, docs: f.documentCount }) }}</span>
+          </span>
+        </button>
+        <span v-if="auth.canManageDocuments" class="folder-actions">
+          <button class="link-btn" :title="t('folder.rename')" :aria-label="t('folder.rename')" @click="renameFolder(f)"><Icon name="edit" :size="14" /></button>
+          <button class="link-btn" :title="t('common.delete')" :aria-label="t('common.delete')" @click="removeFolder(f)"><Icon name="trash" :size="14" /></button>
+        </span>
+      </div>
+    </div>
+
     <div class="table-wrap">
       <table v-if="result.items.length">
         <thead>
           <tr>
-            <th>{{ t('doc.colCode') }}</th><th>{{ t('doc.colName') }}</th><th v-if="auth.isAdmin">{{ t('common.department') }}</th><th>{{ t('doc.colSize') }}</th><th>{{ t('doc.colUploadedBy') }}</th><th></th>
+            <th>{{ t('doc.colCode') }}</th><th>{{ t('doc.colName') }}</th><th v-if="auth.isAdmin && !currentFolderId">{{ t('common.department') }}</th><th>{{ t('doc.colSize') }}</th><th>{{ t('doc.colUploadedBy') }}</th><th></th>
           </tr>
         </thead>
         <tbody>
@@ -206,7 +308,7 @@ async function remove() {
                 </div>
               </div>
             </td>
-            <td v-if="auth.isAdmin">{{ d.departmentName }}</td>
+            <td v-if="auth.isAdmin && !currentFolderId">{{ d.departmentName }}</td>
             <td class="mono">{{ formatSize(d.fileSize) }}</td>
             <td>
               <div>{{ d.uploadedByName }}</div>
@@ -214,9 +316,9 @@ async function remove() {
             </td>
             <td>
               <div class="actions">
-                <a v-if="canPreview(d)" class="btn btn-sm" :href="viewUrl(d)" target="_blank" rel="noopener" :title="t('common.view')" :aria-label="t('common.view')"><Icon name="eye" :size="15" /></a>
-                <a class="btn-secondary btn-sm" :href="documentApi.fileUrl(d.id, true)" :title="t('common.download')" :aria-label="t('common.download')"><Icon name="download" :size="15" /></a>
-                <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" :title="t('doc.deleteTip')" :aria-label="t('doc.deleteTip')" @click="askRemove(d)">
+                <a v-if="canPreview(d)" class="btn btn-sm" :href="viewUrl(d)" target="_blank" rel="noopener"><Icon name="eye" :size="15" /> {{ t('common.view') }}</a>
+                <a class="btn-secondary btn-sm" :href="documentApi.fileUrl(d.id, true)"><Icon name="download" :size="15" /> {{ t('common.download') }}</a>
+                <button v-if="auth.canManageDocuments" class="btn-danger btn-sm" :title="t('doc.deleteTip')" :aria-label="t('doc.deleteTip')" @click="remove(d)">
                   <Icon name="trash" :size="15" />
                 </button>
               </div>
@@ -226,10 +328,18 @@ async function remove() {
       </table>
 
       <EmptyState
-        v-else-if="!loading"
-        icon="file"
-        :title="filter.keyword ? t('doc.emptyNoMatch') : t('doc.emptyNone', { category: categoryLabel(filter.category).toLowerCase() })"
-        :text="filter.keyword ? t('common.emptyFilterHint') : auth.canUploadDocuments ? t('doc.emptyAddHint') : ''"
+        v-else-if="!loading && !folders.length"
+        :icon="currentFolder ? 'folder' : 'file'"
+        :title="searching
+          ? t('doc.emptyNoMatch')
+          : currentFolder
+            ? t('folder.emptyTitle')
+            : t('doc.emptyNone', { category: categoryLabel(filter.category).toLowerCase() })"
+        :text="searching
+          ? t('common.emptyFilterHint')
+          : currentFolder
+            ? t('folder.emptyText')
+            : auth.canManageDocuments ? t('doc.emptyAddHint') : ''"
       />
     </div>
 
@@ -241,29 +351,20 @@ async function remove() {
     </div>
   </div>
 
-  <!-- Xóa -->
-  <Modal v-if="deleting" :title="t('doc.deleteTip')" @close="closeRemove">
-    <form @submit.prevent="remove">
-      <div v-if="deleteError" class="alert alert-error" role="alert">{{ deleteError }}</div>
-      <p>{{ t('doc.confirmDelete', { code: deleting.code, name: deleting.name }) }}</p>
-      <div class="modal-foot">
-        <button type="button" class="btn-secondary" :disabled="deleteBusy" @click="closeRemove">{{ t('common.cancel') }}</button>
-        <button class="btn-danger" :disabled="deleteBusy">{{ t('common.delete') }}</button>
-      </div>
-    </form>
-  </Modal>
-
   <!-- Upload -->
   <Modal v-if="showUpload" :title="t('doc.addTitle')" @close="!uploading && (showUpload = false)">
     <form @submit.prevent="upload">
       <div v-if="uploadError" class="alert alert-error">{{ uploadError }}</div>
+      <div v-if="currentFolder" class="folder-target">
+        <Icon name="folder" :size="15" /> {{ t('folder.inside', { name: currentFolder.name }) }}
+      </div>
       <div class="field">
         <label>{{ t('doc.fileLabel') }}</label>
         <input type="file" required @change="onFile" />
       </div>
       <div class="field">
         <label>{{ t('doc.categoryLabel') }}</label>
-        <select v-model="form.category" required>
+        <select v-model="form.category" :disabled="!!currentFolder" required>
           <option v-for="key in CATEGORY_KEYS" :key="key" :value="key">{{ categoryLabel(key) }}</option>
         </select>
       </div>
@@ -272,7 +373,11 @@ async function remove() {
         <input v-model="form.title" required maxlength="300" />
         <div class="muted small">{{ t('doc.nameHint') }}</div>
       </div>
-      <div v-if="!auth.isAdmin" class="field">
+      <div v-if="currentFolder" class="field">
+        <label>{{ t('common.department') }}</label>
+        <input :value="currentFolder.departmentName" disabled />
+      </div>
+      <div v-else-if="!auth.isAdmin" class="field">
         <label>{{ t('common.department') }}</label>
         <input :value="auth.user.departmentName" disabled />
       </div>
@@ -291,6 +396,35 @@ async function remove() {
       <div class="modal-foot">
         <button type="button" class="btn-secondary" :disabled="uploading" @click="showUpload = false">{{ t('common.cancel') }}</button>
         <button class="btn" :disabled="uploading">{{ uploading ? t('doc.uploadingPct', { p: progress }) : t('doc.addBtn') }}</button>
+      </div>
+    </form>
+  </Modal>
+
+  <!-- Tạo thư mục -->
+  <Modal v-if="showFolder" :title="t('folder.createTitle')" @close="!folderSaving && (showFolder = false)">
+    <form @submit.prevent="createFolder">
+      <div v-if="folderError" class="alert alert-error">{{ folderError }}</div>
+      <div v-if="currentFolder" class="folder-target">
+        <Icon name="folder" :size="15" /> {{ t('folder.inside', { name: currentFolder.name }) }}
+      </div>
+      <div class="field">
+        <label>{{ t('folder.name') }}</label>
+        <input v-model="folderForm.name" required maxlength="200" :placeholder="t('folder.namePh')" />
+      </div>
+      <div v-if="!currentFolder && auth.isAdmin" class="field">
+        <label>{{ t('common.department') }}</label>
+        <select v-model="folderForm.departmentId" required>
+          <option value="" disabled>{{ t('doc.chooseDept') }}</option>
+          <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>{{ t('folder.description') }}</label>
+        <textarea v-model="folderForm.description" maxlength="500" />
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-secondary" :disabled="folderSaving" @click="showFolder = false">{{ t('common.cancel') }}</button>
+        <button class="btn" :disabled="folderSaving">{{ t('folder.create') }}</button>
       </div>
     </form>
   </Modal>

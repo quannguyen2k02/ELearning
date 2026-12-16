@@ -121,6 +121,9 @@ namespace ELearning.Infrastructure.Migrations
                     b.Property<long>("FileSize")
                         .HasColumnType("bigint");
 
+                    b.Property<int?>("FolderId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -153,11 +156,58 @@ namespace ELearning.Infrastructure.Migrations
 
                     b.HasIndex("DepartmentId");
 
+                    b.HasIndex("FolderId");
+
                     b.HasIndex("Name");
 
                     b.HasIndex("UploadedById");
 
                     b.ToTable("Documents");
+                });
+
+            modelBuilder.Entity("ELearning.Domain.Entities.DocumentFolder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("DepartmentId", "Category", "ParentId");
+
+                    b.ToTable("DocumentFolders");
                 });
 
             modelBuilder.Entity("ELearning.Domain.Entities.Employee", b =>
@@ -402,6 +452,11 @@ namespace ELearning.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("ELearning.Domain.Entities.DocumentFolder", "Folder")
+                        .WithMany("Documents")
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ELearning.Domain.Entities.Employee", "UploadedBy")
                         .WithMany()
                         .HasForeignKey("UploadedById")
@@ -410,7 +465,35 @@ namespace ELearning.Infrastructure.Migrations
 
                     b.Navigation("Department");
 
+                    b.Navigation("Folder");
+
                     b.Navigation("UploadedBy");
+                });
+
+            modelBuilder.Entity("ELearning.Domain.Entities.DocumentFolder", b =>
+                {
+                    b.HasOne("ELearning.Domain.Entities.Employee", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ELearning.Domain.Entities.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ELearning.Domain.Entities.DocumentFolder", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("ELearning.Domain.Entities.Employee", b =>
@@ -475,6 +558,13 @@ namespace ELearning.Infrastructure.Migrations
                     b.Navigation("Documents");
 
                     b.Navigation("Employees");
+                });
+
+            modelBuilder.Entity("ELearning.Domain.Entities.DocumentFolder", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Documents");
                 });
 
             modelBuilder.Entity("ELearning.Domain.Entities.TrainingPlan", b =>

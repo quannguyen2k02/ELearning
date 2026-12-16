@@ -31,52 +31,54 @@ async function submit() {
 
 <template>
   <div class="login">
-    <section class="login-side">
-      <div class="brand" style="padding: 0">
+    <header class="login-top">
+      <div class="brand">
         <span class="brand-mark"><Icon name="book" :size="19" /></span>
         <div>
           <div class="brand-name">E-Learning</div>
           <div class="brand-sub">{{ t('brand.sub') }}</div>
         </div>
       </div>
+      <LanguageSwitcher class="lang-switch" />
+    </header>
 
-      <div>
-        <h2>{{ t('login.tagline') }}</h2>
-        <ul>
-          <li><Icon name="file" /> {{ t('login.f1') }}</li>
-          <li><Icon name="clipboard" /> {{ t('login.f2') }}</li>
-          <li><Icon name="alert" /> {{ t('login.f3') }}</li>
+    <div class="login-hero">
+      <section class="login-side">
+        <div class="hero-pill"><Icon name="shield" :size="14" /> {{ t('brand.sub') }}</div>
+        <h1 class="hero-title">{{ t('login.heroTitle') }} <span class="accent">{{ t('login.heroAccent') }}</span></h1>
+        <p class="hero-lead">{{ t('login.tagline') }}</p>
+        <ul class="hero-features">
+          <li><span class="hero-ic"><Icon name="file" :size="18" /></span>{{ t('login.f1') }}</li>
+          <li><span class="hero-ic"><Icon name="clipboard" :size="18" /></span>{{ t('login.f2') }}</li>
+          <li><span class="hero-ic"><Icon name="alert" :size="18" /></span>{{ t('login.f3') }}</li>
         </ul>
-        <TaskStrip :total="6" :done="4" />
-      </div>
+        <TaskStrip class="hero-strip" :total="6" :done="4" />
+      </section>
 
-      <div class="small" style="color: rgba(255, 255, 255, .7)">{{ t('login.sideFoot') }}</div>
-    </section>
+      <section class="login-form-wrap">
+        <div class="login-card">
+          <div class="login-greet">
+            <div class="greet-big">{{ t('login.greet') }}</div>
+            <div class="greet-sub">{{ t('login.greetSub') }}</div>
+          </div>
 
-    <section class="login-form-wrap">
-      <form class="login-card" @submit.prevent="submit">
-        <h1>{{ t('login.heading') }}</h1>
-        <p class="muted" style="margin: 0 0 22px">{{ t('login.lead') }}</p>
+          <form @submit.prevent="submit">
+            <div v-if="error" class="alert alert-error" role="alert">{{ error }}</div>
 
-        <div v-if="error" class="alert alert-error" role="alert">{{ error }}</div>
-
-        <div class="field">
-          <label for="code">{{ t('login.code') }}</label>
-          <input id="code" v-model="code" autocomplete="username" autofocus required />
+            <div class="field">
+              <label for="code">{{ t('login.code') }}</label>
+              <input id="code" v-model="code" autocomplete="username" autofocus required />
+            </div>
+            <div class="field">
+              <label for="pwd">{{ t('login.password') }}</label>
+              <input id="pwd" v-model="password" type="password" autocomplete="current-password" required />
+            </div>
+            <button class="btn" :disabled="loading">
+              {{ loading ? t('login.submitting') : t('login.submit') }}
+            </button>
+          </form>
         </div>
-        <div class="field">
-          <label for="pwd">{{ t('login.password') }}</label>
-          <input id="pwd" v-model="password" type="password" autocomplete="current-password" required />
-        </div>
-        <button class="btn" style="width: 100%; height: 42px; margin-top: 4px" :disabled="loading">
-          {{ loading ? t('login.submitting') : t('login.submit') }}
-        </button>
-
-        <div class="login-hint">
-          {{ t('login.demo2') }} <strong>Password@123</strong>.
-        </div>
-        <LanguageSwitcher class="lang-switch lang-switch-login" />
-      </form>
-    </section>
+      </section>
+    </div>
   </div>
 </template>

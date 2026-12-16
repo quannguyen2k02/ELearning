@@ -23,6 +23,11 @@ export const employeeApi = {
 
 export const documentApi = {
   search: (params) => http.get('/documents', { params }).then((r) => r.data),
+  /** Duyệt thư mục: thư mục con + tài liệu của thư mục hiện tại (hoặc tìm kiếm trong tab). */
+  browse: (params) => http.get('/documents/browse', { params }).then((r) => r.data),
+  createFolder: (body) => http.post('/documents/folders', body).then((r) => r.data),
+  updateFolder: (id, body) => http.put(`/documents/folders/${id}`, body).then((r) => r.data),
+  removeFolder: (id) => http.delete(`/documents/folders/${id}`),
   get: (id) => http.get(`/documents/${id}`).then((r) => r.data),
   /** Tải nội dung file (kèm header Authorization) để trình xem csv/xlsx tự phân tích. */
   fileBuffer: (id) => http.get(`/documents/${id}/file`, { responseType: 'arraybuffer' }).then((r) => r.data),
