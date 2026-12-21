@@ -1,4 +1,5 @@
 <script setup>
+import { alertDialog, confirmDialog, promptDialog } from '../composables/dialog'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { employeeApi, departmentApi } from '../api'
 import { errorMessage } from '../api/http'
@@ -80,14 +81,14 @@ async function save() {
 }
 
 async function toggleActive(e) {
-  if (!confirm(t(e.isActive ? 'emp.confirmDeactivate' : 'emp.confirmActivate', { code: e.employeeCode }))) return
+  if (!(await confirmDialog({ message: t(e.isActive ? 'emp.confirmDeactivate' : 'emp.confirmActivate', { code: e.employeeCode }), danger: e.isActive }))) return
   try { await employeeApi.setActive(e.id, !e.isActive); await load() } catch (err) { error.value = errorMessage(err) }
 }
 
 async function resetPassword(e) {
-  const pwd = prompt(t('emp.promptPassword', { code: e.employeeCode }))
+  const pwd = await promptDialog({ title: t('emp.resetTitle'), message: t('emp.promptPassword', { code: e.employeeCode }), label: t('pwd.new'), type: 'password', minLength: 6, confirmText: t('common.save') })
   if (!pwd) return
-  try { await employeeApi.resetPassword(e.id, pwd); alert(t('emp.passwordReset')) } catch (err) { error.value = errorMessage(err) }
+  try { await employeeApi.resetPassword(e.id, pwd); await alertDialog({ message: t('emp.passwordReset') }) } catch (err) { error.value = errorMessage(err) }
 }
 </script>
 

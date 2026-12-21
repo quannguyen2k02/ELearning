@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog, promptDialog } from '../composables/dialog'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { documentApi, departmentApi } from '../api'
@@ -137,7 +138,7 @@ async function upload() {
 }
 
 async function remove(doc) {
-  if (!confirm(t('doc.confirmDelete', { code: doc.code, name: doc.name }))) return
+  if (!(await confirmDialog({ message: t('doc.confirmDelete', { code: doc.code, name: doc.name }), confirmText: t('common.delete'), danger: true }))) return
   try {
     await documentApi.remove(doc.id)
     await load()
@@ -183,7 +184,7 @@ async function createFolder() {
 }
 
 async function renameFolder(f) {
-  const name = prompt(t('folder.renamePrompt', { name: f.name }), f.name)
+  const name = await promptDialog({ title: t('folder.renameTitle'), message: t('folder.renamePrompt', { name: f.name }), label: t('folder.name'), defaultValue: f.name, maxLength: 200, confirmText: t('common.save') })
   if (!name || name === f.name) return
   try {
     await documentApi.updateFolder(f.id, { name, description: f.description })
@@ -194,7 +195,7 @@ async function renameFolder(f) {
 }
 
 async function removeFolder(f) {
-  if (!confirm(t('folder.confirmDelete', { name: f.name }))) return
+  if (!(await confirmDialog({ message: t('folder.confirmDelete', { name: f.name }), confirmText: t('common.delete'), danger: true }))) return
   try {
     await documentApi.removeFolder(f.id)
     await load()

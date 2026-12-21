@@ -27,6 +27,11 @@ public class TrainingTask
     /// <summary>Ghi chú của nhân viên khi hoàn thành (không bắt buộc).</summary>
     public string? CompletionNote { get; private set; }
 
+    /// <summary>Mentor đánh giá kế hoạch nhỏ (chỉ sau khi nhân viên đã hoàn thành): true = đạt, false = không đạt.</summary>
+    public bool? IsPassed { get; private set; }
+    public string? EvaluationComment { get; private set; }
+    public DateTime? EvaluatedAt { get; private set; }
+
     public ICollection<DeadlineChange> DeadlineChanges { get; private set; } = new List<DeadlineChange>();
     public ICollection<TaskAttachment> Attachments { get; private set; } = new List<TaskAttachment>();
 
@@ -49,6 +54,46 @@ public class TrainingTask
     {
         IsCompleted = false;
         CompletedAt = null;
+        ClearEvaluation(); // bỏ hoàn thành thì đánh giá cũ không còn giá trị
+    }
+
+    /// <summary>Mentor sửa nội dung / deadline. Nếu đổi deadline thì ghi lại lịch sử.</summary>
+    internal void Update(string title, string? description, DateTime deadlineUtc, int changedById, DateTime nowUtc)
+    {
+        Title = title;
+        Description = description;
+        if (deadlineUtc != Deadline)
+        {
+            DeadlineChanges.Add(new DeadlineChange
+            {
+                OldDeadline = Deadline,
+                NewDeadline = deadlineUtc,
+                ChangedById = changedById,
+                ChangedAt = nowUtc,
+                Reason = "Mentor chỉnh sửa kế hoạch nhỏ"
+            });
+            Deadline = deadlineUtc;
+        }
+    }
+
+    /// <summary>Mentor đánh giá Đạt / Không đạt. Được đánh giá lại nhiều lần cho đến khi kế hoạch lớn kết thúc.</summary>
+    internal void Evaluate(bool passed, string? comment, DateTime nowUtc)
+    {
+        if (!IsCompleted)
+            throw new DomainException("Chỉ đánh giá được kế hoạch nhỏ mà nhân viên đã hoàn thành.");
+        if (!passed && string.IsNullOrWhiteSpace(comment))
+            throw new DomainException("Hãy nhập lý do khi đánh giá Không đạt.");
+
+        IsPassed = passed;
+        EvaluationComment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+        EvaluatedAt = nowUtc;
+    }
+
+    private void ClearEvaluation()
+    {
+        IsPassed = null;
+        EvaluationComment = null;
+        EvaluatedAt = null;
     }
 
     internal TaskAttachment AddAttachment(string fileName, string storedFileName, string contentType, long size, DateTime nowUtc)

@@ -117,10 +117,32 @@ public class TrainingPlansController : ControllerBase
         int id, int taskId, ExtendDeadlineRequest request, CancellationToken ct) =>
         Ok(await _service.ExtendTaskDeadlineAsync(id, taskId, request, ct));
 
-    /// <summary>Người giao đánh giá Pass / Fail khi nhân viên đã hoàn thành mọi kế hoạch nhỏ.</summary>
-    [HttpPost("{id:int}/evaluation"), Authorize(Roles = Assigners)]
-    public async Task<ActionResult<TrainingPlanDetailDto>> Evaluate(int id, EvaluateRequest request, CancellationToken ct) =>
-        Ok(await _service.EvaluateAsync(id, request, ct));
+    /// <summary>Mentor thêm một kế hoạch nhỏ vào kế hoạch đã giao.</summary>
+    [HttpPost("{id:int}/tasks"), Authorize(Roles = Assigners)]
+    public async Task<ActionResult<TrainingPlanDetailDto>> AddTask(int id, CreateTaskRequest request, CancellationToken ct) =>
+        Ok(await _service.AddTaskAsync(id, request, ct));
+
+    /// <summary>Mentor sửa tiêu đề / mô tả / deadline của kế hoạch nhỏ.</summary>
+    [HttpPut("{id:int}/tasks/{taskId:int}"), Authorize(Roles = Assigners)]
+    public async Task<ActionResult<TrainingPlanDetailDto>> UpdateTask(
+        int id, int taskId, CreateTaskRequest request, CancellationToken ct) =>
+        Ok(await _service.UpdateTaskAsync(id, taskId, request, ct));
+
+    /// <summary>Mentor xóa kế hoạch nhỏ (kèm tệp đính kèm của nó).</summary>
+    [HttpDelete("{id:int}/tasks/{taskId:int}"), Authorize(Roles = Assigners)]
+    public async Task<ActionResult<TrainingPlanDetailDto>> DeleteTask(int id, int taskId, CancellationToken ct) =>
+        Ok(await _service.RemoveTaskAsync(id, taskId, ct));
+
+    /// <summary>Mentor đánh giá Đạt / Không đạt cho một kế hoạch nhỏ đã hoàn thành.</summary>
+    [HttpPost("{id:int}/tasks/{taskId:int}/evaluation"), Authorize(Roles = Assigners)]
+    public async Task<ActionResult<TrainingPlanDetailDto>> EvaluateTask(
+        int id, int taskId, EvaluateTaskRequest request, CancellationToken ct) =>
+        Ok(await _service.EvaluateTaskAsync(id, taskId, request, ct));
+
+    /// <summary>Mentor đánh Fail cả kế hoạch lớn (kèm lý do), không cần chờ nhân viên hoàn thành.</summary>
+    [HttpPost("{id:int}/fail"), Authorize(Roles = Assigners)]
+    public async Task<ActionResult<TrainingPlanDetailDto>> Fail(int id, FailPlanRequest request, CancellationToken ct) =>
+        Ok(await _service.FailAsync(id, request, ct));
 
     [HttpDelete("{id:int}"), Authorize(Roles = Assigners)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)

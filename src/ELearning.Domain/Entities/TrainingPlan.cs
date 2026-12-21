@@ -66,6 +66,42 @@ public class TrainingPlan
         return task;
     }
 
+    /// <summary>Mentor sửa một kế hoạch nhỏ khi kế hoạch đã được giao.</summary>
+    public void UpdateTask(int taskId, string title, string? description, DateTime deadlineUtc, int changedById, DateTime nowUtc)
+    {
+        EnsureNotEvaluated();
+        var task = FindTask(taskId);
+        if (deadlineUtc != task.Deadline)
+        {
+            if (deadlineUtc <= nowUtc)
+                throw new DomainException("Deadline mới phải ở tương lai.");
+            if (deadlineUtc > Deadline)
+                throw new DomainException("Deadline của kế hoạch nhỏ không được vượt quá deadline của kế hoạch lớn.");
+        }
+        task.Update(title, description, deadlineUtc, changedById, nowUtc);
+        RecalculateStatus();
+    }
+
+    /// <summary>Mentor xóa một kế hoạch nhỏ. Trả về kế hoạch nhỏ đã gỡ để service xóa tệp đính kèm.</summary>
+    public TrainingTask RemoveTask(int taskId)
+    {
+        EnsureNotEvaluated();
+        var task = FindTask(taskId);
+        if (Tasks.Count <= 1)
+            throw new DomainException("Kế hoạch phải có ít nhất một kế hoạch nhỏ.");
+        Tasks.Remove(task);
+        RecalculateStatus();
+        return task;
+    }
+
+    /// <summary>Mentor đánh giá từng kế hoạch nhỏ. Khi mọi kế hoạch nhỏ đều xong và đạt, kế hoạch lớn tự đạt.</summary>
+    public void EvaluateTask(int taskId, bool passed, string? comment, DateTime nowUtc)
+    {
+        EnsureNotEvaluated();
+        FindTask(taskId).Evaluate(passed, comment, nowUtc);
+        RecalculateStatus(nowUtc);
+    }
+
     /// <summary>Nhân viên đánh dấu hoàn thành (kèm ghi chú tùy chọn) / chưa hoàn thành một kế hoạch nhỏ.</summary>
     public void SetTaskCompletion(int taskId, bool completed, string? note, DateTime nowUtc)
     {
@@ -120,24 +156,43 @@ public class TrainingPlan
         Deadline = newDeadlineUtc;
     }
 
-    /// <summary>Mentor đánh giá Pass / Fail sau khi mọi kế hoạch nhỏ hoàn thành.</summary>
-    public void Evaluate(bool passed, string? comment, DateTime nowUtc)
+    /// <summary>
+    /// Mentor đánh Fail cả kế hoạch lớn bất cứ lúc nào (kể cả khi nhân viên chưa hoàn thành
+    /// hoặc kế hoạch nhỏ đã quá hạn). Bắt buộc có lý do.
+    /// </summary>
+    public void Fail(string reason, DateTime nowUtc)
     {
         EnsureNotEvaluated();
-        if (Status != PlanStatus.AwaitingEvaluation)
-            throw new DomainException("Chỉ có thể đánh giá khi tất cả kế hoạch nhỏ đã hoàn thành.");
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new DomainException("Hãy nhập lý do Fail.");
 
-        Status = passed ? PlanStatus.Passed : PlanStatus.Failed;
-        EvaluationComment = comment;
+        Status = PlanStatus.Failed;
+        EvaluationComment = reason.Trim();
         EvaluatedAt = nowUtc;
     }
 
-    private void RecalculateStatus()
+    // Trạng thái kế hoạch lớn suy ra từ các kế hoạch nhỏ:
+    //  - còn việc chưa xong            -> InProgress
+    //  - xong hết nhưng chưa đánh giá hết / có việc không đạt -> AwaitingEvaluation
+    //  - xong hết và đều đạt           -> Passed (tự động, không cần mentor đánh giá kế hoạch lớn)
+    private void RecalculateStatus(DateTime? nowUtc = null)
     {
         if (IsEvaluated) return;
-        Status = Tasks.Count > 0 && Tasks.All(t => t.IsCompleted)
-            ? PlanStatus.AwaitingEvaluation
-            : PlanStatus.InProgress;
+        if (Tasks.Count == 0 || !Tasks.All(t => t.IsCompleted))
+        {
+            Status = PlanStatus.InProgress;
+            return;
+        }
+
+        if (Tasks.All(t => t.IsPassed == true))
+        {
+            Status = PlanStatus.Passed;
+            EvaluatedAt = nowUtc ?? DateTime.UtcNow;
+        }
+        else
+        {
+            Status = PlanStatus.AwaitingEvaluation;
+        }
     }
 
     private TrainingTask FindTask(int taskId) =>

@@ -5,6 +5,8 @@ Ba phân hệ: **Tài liệu**, **Hồ sơ nhân viên**, **Kế hoạch đào t
 
 ## Giao diện
 
+Header gồm 2 tầng: tầng trên là thương hiệu và tiện ích (ngôn ngữ, người dùng, đổi mật khẩu, đăng xuất), tầng dưới là menu ngang. Mọi hộp thoại (xác nhận, nhập liệu, thông báo, đổi mật khẩu...) dùng chung một kiểu qua `components/DialogHost.vue` và `composables/dialog.js` (`confirmDialog`, `promptDialog`, `alertDialog`); không dùng `alert / confirm / prompt` của trình duyệt.
+
 Bộ giao diện dùng một hệ thống màu và chữ thống nhất (xanh ngọc, font Be Vietnam Pro tải từ Google Fonts; không có mạng sẽ dùng font hệ thống). Hai điểm nhấn: tab Tổng quan / Chuyên môn kiểu bìa kẹp hồ sơ, và **dải tiến độ phân đoạn** (mỗi đoạn là một kế hoạch nhỏ: xanh = xong, đỏ = quá hạn, rỗng = chưa làm). Mỗi loại file có ô màu riêng, các trang có trạng thái rỗng hướng dẫn, và dùng tốt trên điện thoại. Không thêm thư viện giao diện nào.
 
 ## Cấu trúc
@@ -104,7 +106,10 @@ docker compose up -d --build
 3. Kế hoạch nhỏ **quá hạn** thì nhân viên không đánh dấu được nữa; mentor **đặt lại D.D mới** (lưu lịch sử đổi hạn, kèm lý do).
 4. Kế hoạch lớn cũng có **D.D riêng**; D.D của mọi kế hoạch nhỏ không được vượt quá D.D của kế hoạch lớn. Mentor có thể **gia hạn** D.D kế hoạch lớn (lùi ra xa hơn, trước khi đánh giá). Muốn gia hạn kế hoạch nhỏ vượt mốc cũ thì gia hạn kế hoạch lớn trước. Mọi lần gia hạn đều lưu lịch sử.
 5. **Chấm đỏ** ở menu "Kế hoạch đào tạo" hiện với nhân viên được giao khi còn kế hoạch chưa hoàn thành hoặc có việc quá hạn (tự cập nhật mỗi 60 giây và mỗi lần chuyển trang; rê chuột để xem nội dung).
-6. Khi mọi kế hoạch nhỏ hoàn thành, kế hoạch chuyển sang *Chờ đánh giá*; mentor đánh giá **Pass / Fail** (kèm nhận xét). Sau đó khóa, không sửa được.
+6. Sau khi kế hoạch đã giao, **mentor (người giao) hoặc Admin** có thể **thêm / sửa / xóa kế hoạch nhỏ** (D.D vẫn không vượt quá D.D kế hoạch lớn; phải còn ít nhất 1 kế hoạch nhỏ; đổi D.D được lưu lịch sử).
+7. Mentor **đánh giá từng kế hoạch nhỏ** (Đạt / Không đạt, Không đạt bắt buộc có lý do) sau khi nhân viên hoàn thành; được đánh giá lại cho tới khi kế hoạch lớn kết thúc. Nhân viên bỏ hoàn thành thì đánh giá cũ bị xóa.
+8. **Không cần đánh giá kế hoạch lớn**: khi mọi kế hoạch nhỏ đã hoàn thành và đều Đạt thì kế hoạch lớn tự động **Pass**. Mọi kế hoạch nhỏ xong nhưng chưa đánh giá hết / có việc Không đạt thì ở trạng thái *Chờ đánh giá*.
+9. Mentor có thể **đánh Fail kế hoạch lớn bất cứ lúc nào** (kèm lý do bắt buộc), kể cả khi nhân viên chưa hoàn thành hoặc kế hoạch nhỏ chưa quá hạn. Sau Pass / Fail kế hoạch bị khóa, không sửa được.
 
 ## Phân quyền (theo bộ phận và cấp bậc)
 
@@ -149,7 +154,11 @@ PUT    /api/training-plans/{id}/tasks/{taskId}/completion   (multipart: Complete
 GET    /api/training-plans/{id}/tasks/{taskId}/attachments/{attachmentId}   (?download=true)
 DELETE /api/training-plans/{id}/tasks/{taskId}/attachments/{attachmentId}
 PUT    /api/training-plans/{id}/tasks/{taskId}/deadline     { newDeadline, reason }
-POST   /api/training-plans/{id}/evaluation                  { passed, comment }
+POST   /api/training-plans/{id}/tasks                      { title, description, deadline }   (mentor thêm kế hoạch nhỏ)
+PUT    /api/training-plans/{id}/tasks/{taskId}             { title, description, deadline }   (mentor sửa)
+DELETE /api/training-plans/{id}/tasks/{taskId}                                               (mentor xóa)
+POST   /api/training-plans/{id}/tasks/{taskId}/evaluation  { passed, comment }                (đánh giá kế hoạch nhỏ)
+POST   /api/training-plans/{id}/fail                       { reason }                         (đánh Fail kế hoạch lớn)
 ```
 OpenAPI JSON (môi trường Development): `/openapi/v1.json`.
 

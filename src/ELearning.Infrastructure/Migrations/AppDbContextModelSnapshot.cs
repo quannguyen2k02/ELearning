@@ -417,7 +417,17 @@ namespace ELearning.Infrastructure.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
 
+                    b.Property<DateTime?>("EvaluatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("EvaluationComment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
                     b.Property<bool>("IsCompleted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool?>("IsPassed")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<int>("PlanId")

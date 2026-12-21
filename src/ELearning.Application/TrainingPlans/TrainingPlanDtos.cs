@@ -16,7 +16,10 @@ public record TrainingTaskDto(
     bool IsOverdue,
     List<DeadlineChangeDto> DeadlineChanges,
     string? CompletionNote,
-    List<TaskAttachmentDto> Attachments);
+    List<TaskAttachmentDto> Attachments,
+    bool? IsPassed,
+    string? EvaluationComment,
+    DateTime? EvaluatedAt);
 
 public record TaskAttachmentDto(int Id, string FileName, long FileSize, string ContentType, DateTime UploadedAt);
 
@@ -112,10 +115,17 @@ public class ExtendDeadlineRequest
     [MaxLength(500)] public string? Reason { get; set; }
 }
 
-public class EvaluateRequest
+/// <summary>Mentor đánh giá một kế hoạch nhỏ (Không đạt bắt buộc có lý do).</summary>
+public class EvaluateTaskRequest
 {
     public bool Passed { get; set; }
     [MaxLength(2000)] public string? Comment { get; set; }
+}
+
+/// <summary>Mentor đánh Fail cả kế hoạch lớn, bắt buộc có lý do.</summary>
+public class FailPlanRequest
+{
+    [Required, MaxLength(2000)] public string Reason { get; set; } = "";
 }
 
 public class TrainingPlanQuery
@@ -156,6 +166,7 @@ public static class TrainingPlanMapper
                 .Select(c => new DeadlineChangeDto(c.OldDeadline, c.NewDeadline, c.ChangedAt, c.Reason)).ToList(),
             t.CompletionNote,
             t.Attachments.OrderBy(a => a.Id)
-                .Select(a => new TaskAttachmentDto(a.Id, a.FileName, a.FileSize, a.ContentType, a.UploadedAt)).ToList()
+                .Select(a => new TaskAttachmentDto(a.Id, a.FileName, a.FileSize, a.ContentType, a.UploadedAt)).ToList(),
+            t.IsPassed, t.EvaluationComment, t.EvaluatedAt
         )).ToList());
 }

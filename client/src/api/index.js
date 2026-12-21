@@ -70,6 +70,13 @@ export const planApi = {
     )}`,
   extendDeadline: (id, taskId, body) =>
     http.put(`/training-plans/${id}/tasks/${taskId}/deadline`, body).then((r) => r.data),
-  evaluate: (id, body) => http.post(`/training-plans/${id}/evaluation`, body).then((r) => r.data),
+  /** Mentor quản lý kế hoạch nhỏ sau khi kế hoạch đã được giao. */
+  addTask: (id, body) => http.post(`/training-plans/${id}/tasks`, body).then((r) => r.data),
+  updateTask: (id, taskId, body) => http.put(`/training-plans/${id}/tasks/${taskId}`, body).then((r) => r.data),
+  removeTask: (id, taskId) => http.delete(`/training-plans/${id}/tasks/${taskId}`).then((r) => r.data),
+  /** Đánh giá Đạt / Không đạt một kế hoạch nhỏ đã hoàn thành. */
+  evaluateTask: (id, taskId, body) => http.post(`/training-plans/${id}/tasks/${taskId}/evaluation`, body).then((r) => r.data),
+  /** Đánh Fail cả kế hoạch lớn (kèm lý do) bất cứ lúc nào. */
+  failPlan: (id, body) => http.post(`/training-plans/${id}/fail`, body).then((r) => r.data),
   remove: (id) => http.delete(`/training-plans/${id}`)
 }

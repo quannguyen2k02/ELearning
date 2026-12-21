@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '../composables/dialog'
 import { ref, reactive, onMounted } from 'vue'
 import { departmentApi } from '../api'
 import { errorMessage } from '../api/http'
@@ -39,7 +40,7 @@ async function save() {
 }
 
 async function remove(d) {
-  if (!confirm(t('dept.confirmDelete', { name: d.name }))) return
+  if (!(await confirmDialog({ message: t('dept.confirmDelete', { name: d.name }), confirmText: t('common.delete'), danger: true }))) return
   try { await departmentApi.remove(d.id); await load() } catch (e) { error.value = errorMessage(e) }
 }
 </script>

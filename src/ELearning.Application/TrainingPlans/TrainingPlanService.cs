@@ -22,7 +22,11 @@ public interface ITrainingPlanService
     Task<DocumentFile> OpenAttachmentAsync(int planId, int taskId, int attachmentId, CancellationToken ct);
     Task<TrainingPlanDetailDto> ExtendPlanDeadlineAsync(int planId, ExtendDeadlineRequest request, CancellationToken ct);
     Task<TrainingPlanDetailDto> ExtendTaskDeadlineAsync(int planId, int taskId, ExtendDeadlineRequest request, CancellationToken ct);
-    Task<TrainingPlanDetailDto> EvaluateAsync(int planId, EvaluateRequest request, CancellationToken ct);
+    Task<TrainingPlanDetailDto> AddTaskAsync(int planId, CreateTaskRequest request, CancellationToken ct);
+    Task<TrainingPlanDetailDto> UpdateTaskAsync(int planId, int taskId, CreateTaskRequest request, CancellationToken ct);
+    Task<TrainingPlanDetailDto> RemoveTaskAsync(int planId, int taskId, CancellationToken ct);
+    Task<TrainingPlanDetailDto> EvaluateTaskAsync(int planId, int taskId, EvaluateTaskRequest request, CancellationToken ct);
+    Task<TrainingPlanDetailDto> FailAsync(int planId, FailPlanRequest request, CancellationToken ct);
     Task DeleteAsync(int planId, CancellationToken ct);
 }
 
@@ -318,13 +322,62 @@ public class TrainingPlanService : ITrainingPlanService
         return TrainingPlanMapper.ToDetail(plan, now);
     }
 
-    public async Task<TrainingPlanDetailDto> EvaluateAsync(int planId, EvaluateRequest r, CancellationToken ct)
+    // ---- Mentor quản lý kế hoạch nhỏ sau khi kế hoạch đã được giao ----
+
+    public async Task<TrainingPlanDetailDto> AddTaskAsync(int planId, CreateTaskRequest r, CancellationToken ct)
     {
         var plan = await LoadTrackedAsync(planId, ct);
         EnsureAssignerOrAdmin(plan);
 
         var now = DateTime.UtcNow;
-        plan.Evaluate(r.Passed, r.Comment, now);
+        plan.AddTask(r.Title.Trim(), r.Description, r.Deadline.ToUniversalTime(), now);
+        await _db.SaveChangesAsync(ct);
+        return TrainingPlanMapper.ToDetail(plan, now);
+    }
+
+    public async Task<TrainingPlanDetailDto> UpdateTaskAsync(int planId, int taskId, CreateTaskRequest r, CancellationToken ct)
+    {
+        var plan = await LoadTrackedAsync(planId, ct);
+        EnsureAssignerOrAdmin(plan);
+
+        var now = DateTime.UtcNow;
+        plan.UpdateTask(taskId, r.Title.Trim(), r.Description, r.Deadline.ToUniversalTime(), _user.Id, now);
+        await _db.SaveChangesAsync(ct);
+        return TrainingPlanMapper.ToDetail(plan, now);
+    }
+
+    public async Task<TrainingPlanDetailDto> RemoveTaskAsync(int planId, int taskId, CancellationToken ct)
+    {
+        var plan = await LoadTrackedAsync(planId, ct);
+        EnsureAssignerOrAdmin(plan);
+
+        var files = plan.Tasks.FirstOrDefault(t => t.Id == taskId)?.Attachments
+            .Select(a => a.StoredFileName).ToList() ?? new List<string>();
+        var removed = plan.RemoveTask(taskId);
+        _db.TrainingTasks.Remove(removed);
+        await _db.SaveChangesAsync(ct);
+        foreach (var f in files) _storage.Delete(f);
+        return TrainingPlanMapper.ToDetail(plan, DateTime.UtcNow);
+    }
+
+    public async Task<TrainingPlanDetailDto> EvaluateTaskAsync(int planId, int taskId, EvaluateTaskRequest r, CancellationToken ct)
+    {
+        var plan = await LoadTrackedAsync(planId, ct);
+        EnsureAssignerOrAdmin(plan);
+
+        var now = DateTime.UtcNow;
+        plan.EvaluateTask(taskId, r.Passed, r.Comment, now);
+        await _db.SaveChangesAsync(ct);
+        return TrainingPlanMapper.ToDetail(plan, now);
+    }
+
+    public async Task<TrainingPlanDetailDto> FailAsync(int planId, FailPlanRequest r, CancellationToken ct)
+    {
+        var plan = await LoadTrackedAsync(planId, ct);
+        EnsureAssignerOrAdmin(plan);
+
+        var now = DateTime.UtcNow;
+        plan.Fail(r.Reason, now);
         await _db.SaveChangesAsync(ct);
         return TrainingPlanMapper.ToDetail(plan, now);
     }
