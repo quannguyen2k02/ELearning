@@ -19,10 +19,9 @@ public static class DbSeeder
             await db.Database.EnsureCreatedAsync();
         if (await db.Employees.AnyAsync()) return;
 
-        var hr = new Department { Code = "HR", Name = "Nhân sự", Description = "Phòng Nhân sự" };
-        var prod = new Department { Code = "PROD", Name = "Sản xuất", Description = "Bộ phận Sản xuất" };
-        var qc = new Department { Code = "QC", Name = "Kiểm soát chất lượng" };
-        db.Departments.AddRange(hr, prod, qc);
+        var atd = new Department { Code = "ATD", Name = "ATD", Description = "Bộ phận kiểm thử" };
+        var te = new Department { Code = "TE", Name = "TE", Description = "Bộ phận kiểm thử" };
+        db.Departments.AddRange(atd, te);
 
         Employee Make(string code, string name, Role role, Department dept, Gender gender) => new()
         {
@@ -37,11 +36,13 @@ public static class DbSeeder
         };
 
         db.Employees.AddRange(
-            Make("ADMIN01", "Quản trị hệ thống", Role.Admin, hr, Gender.Unspecified),
-            Make("MGR01", "Nguyễn Văn Quản", Role.Manager, prod, Gender.Male),
-            Make("MEN01", "Trần Thị Mentor", Role.Mentor, prod, Gender.Female),
-            Make("IDL01", "Lê Văn Nhân", Role.IDL, prod, Gender.Male),
-            Make("IDL02", "Phạm Thị Hoa", Role.IDL, qc, Gender.Female));
+            Make("V25020040", "Marc Nguyen", Role.Admin, atd, Gender.Male),
+            Make("V23050104", "NgocTran Nguyen", Role.Mentor, atd, Gender.Male),
+            Make("V23050597", "Rays Tran", Role.Mentor, atd, Gender.Male),
+            Make("V23060822", "Ethan Le", Role.IDL, atd, Gender.Male),
+            Make("V22070015", "Devil Nguyen", Role.Mentor, atd, Gender.Male),
+            Make("V25060024", "Ace Bui", Role.IDL, atd, Gender.Male),
+            Make("V25020005", "Dinh Nguyen", Role.IDL, atd, Gender.Male));
 
         await db.SaveChangesAsync();
     }
