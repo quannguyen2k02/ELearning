@@ -54,6 +54,9 @@ public class DocumentsController : ControllerBase
         if (string.IsNullOrWhiteSpace(boundary))
             throw new DomainException("Thiếu boundary của multipart/form-data.");
 
+        var log = HttpContext.RequestServices.GetRequiredService<ILogger<DocumentsController>>();
+        log.LogInformation("Upload bắt đầu: Content-Type={Type}, Content-Length={Len}, Protocol={Proto}",
+            Request.ContentType, Request.ContentLength, Request.Protocol);
         var reader = new MultipartReader(boundary, Request.Body);
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -65,6 +68,7 @@ public class DocumentsController : ControllerBase
                 continue;
 
             var name = HeaderUtilities.RemoveQuotes(disposition.Name).Value ?? "";
+            log.LogInformation("Upload: đọc section '{Name}'", name);
             var hasFile = !StringSegment.IsNullOrEmpty(disposition.FileName) ||
                           !StringSegment.IsNullOrEmpty(disposition.FileNameStar);
 
