@@ -196,6 +196,8 @@ async function remove() {
 
   <div v-if="error" class="alert alert-error">{{ error }}</div>
 
+  <div v-if="!plan && !error" class="page-loading"><span class="spinner"></span></div>
+
   <template v-if="plan">
     <div class="card">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap">

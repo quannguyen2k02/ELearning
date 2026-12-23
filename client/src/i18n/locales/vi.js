@@ -27,6 +27,7 @@ export default {
 
   'err.forbidden': 'Bạn không có quyền thực hiện thao tác này.',
   'err.tooLarge': 'File quá lớn.',
+  'err.busy': 'Máy chủ đang nhận quá nhiều tệp cùng lúc. Vui lòng thử lại sau ít phút.',
   'err.generic': 'Đã xảy ra lỗi.',
 
   'role.Admin': 'Admin',

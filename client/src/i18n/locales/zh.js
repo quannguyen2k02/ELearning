@@ -27,6 +27,7 @@ export default {
 
   'err.forbidden': '您没有权限执行此操作。',
   'err.tooLarge': '文件过大。',
+  'err.busy': '服务器正在同时接收过多文件，请几分钟后重试。',
   'err.generic': '发生错误。',
 
   'role.Admin': '管理员',

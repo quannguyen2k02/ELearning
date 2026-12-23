@@ -27,6 +27,7 @@ export default {
 
   'err.forbidden': 'You do not have permission to do this.',
   'err.tooLarge': 'The file is too large.',
+  'err.busy': 'The server is receiving too many files at once. Please try again in a few minutes.',
   'err.generic': 'Something went wrong.',
 
   'role.Admin': 'Admin',

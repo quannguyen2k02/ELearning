@@ -42,7 +42,6 @@ public record UploadDocumentCommand(
     DocumentCategory Category,
     int? FolderId,
     string FileName,
-    long Length,
     Stream Content);
 
 public record DocumentFile(Stream Content, string ContentType, string FileName);

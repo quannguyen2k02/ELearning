@@ -189,3 +189,10 @@ OpenAPI JSON (môi trường Development): `/openapi/v1.json`.
 - Tìm kiếm dùng `LIKE`; collation mặc định của MySQL 8 (`utf8mb4_0900_ai_ci`) không phân biệt hoa/thường và dấu.
 - Chưa có unit test.
  
+## Upload tài liệu lớn
+
+- API đọc multipart theo dạng **stream** (`MultipartReader`), ghi thẳng vào kho lưu trữ, không tạo file tạm. Vì vậy các trường văn bản (`Title`, `Description`, `DepartmentId`, `Category`, `FolderId`) **phải đứng trước** trường `File` trong form. Giao diện đã append `File` cuối cùng.
+- Số lượt upload chạy đồng thời được giới hạn (rate limiter "uploads"), các lượt dư sẽ xếp hàng; hết hàng đợi trả HTTP 429:
+  - `Upload:MaxConcurrent` (mặc định 2)
+  - `Upload:QueueLimit` (mặc định 20)
+- Giao diện hiện thanh tiến trình trên cùng và vòng quay khi API chưa trả về kịp.

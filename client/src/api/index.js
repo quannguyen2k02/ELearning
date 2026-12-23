@@ -34,6 +34,7 @@ export const documentApi = {
   upload: (formData, onProgress) =>
     http
       .post('/documents', formData, {
+        silent: true, // có thanh tiến độ riêng, không bật loading toàn trang
         onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded * 100) / e.total))
       })
       .then((r) => r.data),

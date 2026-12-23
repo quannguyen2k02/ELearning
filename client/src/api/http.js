@@ -1,6 +1,7 @@
 import axios from 'axios'
 
 import { t, locale } from '../i18n'
+import { trackRequestStart, trackRequestEnd } from '../composables/loading'
 
 export const TOKEN_KEY = 'elearning_token'
 
@@ -15,12 +16,17 @@ http.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) config.headers.Authorization = `Bearer ${token}`
   config.headers['Accept-Language'] = locale.value === 'zh' ? 'zh-CN' : locale.value
+  trackRequestStart(config)
   return config
 })
 
 http.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    trackRequestEnd(res.config)
+    return res
+  },
   (error) => {
+    trackRequestEnd(error.config)
     const isLogin = error.config?.url?.includes('/auth/login')
     if (error.response?.status === 401 && !isLogin) {
       localStorage.removeItem(TOKEN_KEY)
@@ -37,6 +43,7 @@ export function errorMessage(error) {
   if (data?.detail) return data.detail
   if (error?.response?.status === 403) return t('err.forbidden')
   if (error?.response?.status === 413) return t('err.tooLarge')
+  if (error?.response?.status === 429) return t('err.busy')
   return error?.message || t('err.generic')
 }
 

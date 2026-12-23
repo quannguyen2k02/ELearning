@@ -5,22 +5,12 @@ using ELearning.Domain.Common;
 using ELearning.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 
 namespace ELearning.API.Controllers;
-
-public class UploadDocumentForm
-{
-    [Required, MaxLength(300)] public string Title { get; set; } = "";
-    [MaxLength(2000)] public string? Description { get; set; }
-    [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn bộ phận.")] public int DepartmentId { get; set; }
-
-    /// <summary>Overview (tổng quan) hoặc Professional (chuyên môn).</summary>
-    public DocumentCategory Category { get; set; } = DocumentCategory.Overview;
-
-    /// <summary>Thư mục nhận tài liệu; bỏ trống = thư mục gốc.</summary>
-    public int? FolderId { get; set; }
-    [Required] public IFormFile File { get; set; } = null!;
-}
 
 [ApiController]
 [Route("api/documents")]
@@ -45,16 +35,85 @@ public class DocumentsController : ControllerBase
     public async Task<ActionResult<DocumentDto>> Get(int id, CancellationToken ct) =>
         Ok(await _service.GetAsync(id, ct));
 
-    /// <summary>Mọi người dùng đã đăng nhập đều đẩy được tài liệu (không-Admin chỉ cho bộ phận mình). Mỗi lần đẩy tạo một mã mới, tên gắn thêm ngày đẩy lên.</summary>
+    /// <summary>
+    /// Mọi người dùng đã đăng nhập đều đẩy được tài liệu (không-Admin chỉ cho bộ phận mình). Mỗi lần đẩy tạo một mã mới, tên gắn thêm ngày đẩy lên.
+    /// Đọc thẳng luồng multipart vào kho lưu (không buffer ra file tạm) và chỉ cho một số upload chạy đồng thời
+    /// (policy "uploads") để API vẫn phản hồi nhanh với người dùng khác.
+    /// Các trường thông tin (Title, Description, DepartmentId, Category, FolderId) phải đứng TRƯỚC trường File trong form.
+    /// </summary>
     [HttpPost]
     [DisableRequestSizeLimit]
-    public async Task<ActionResult<DocumentDto>> Upload([FromForm] UploadDocumentForm form, CancellationToken ct)
+    [EnableRateLimiting("uploads")]
+    public async Task<ActionResult<DocumentDto>> Upload(CancellationToken ct)
     {
-        await using var stream = form.File.OpenReadStream();
-        var result = await _service.UploadAsync(
-            new UploadDocumentCommand(form.Title, form.Description, form.DepartmentId, form.Category,
-                form.FolderId, form.File.FileName, form.File.Length, stream), ct);
-        return CreatedAtAction(nameof(Get), new { id = result.Id }, result);
+        if (!MediaTypeHeaderValue.TryParse(Request.ContentType, out var mediaType) ||
+            !mediaType.MediaType.Equals("multipart/form-data", StringComparison.OrdinalIgnoreCase))
+            throw new DomainException("Yêu cầu phải ở dạng multipart/form-data.");
+
+        var boundary = HeaderUtilities.RemoveQuotes(mediaType.Boundary).Value;
+        if (string.IsNullOrWhiteSpace(boundary))
+            throw new DomainException("Thiếu boundary của multipart/form-data.");
+
+        var reader = new MultipartReader(boundary, Request.Body);
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        MultipartSection? section;
+        while ((section = await reader.ReadNextSectionAsync(ct)) != null)
+        {
+            if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition) ||
+                !disposition.DispositionType.Equals("form-data"))
+                continue;
+
+            var name = HeaderUtilities.RemoveQuotes(disposition.Name).Value ?? "";
+            var hasFile = !StringSegment.IsNullOrEmpty(disposition.FileName) ||
+                          !StringSegment.IsNullOrEmpty(disposition.FileNameStar);
+
+            if (!hasFile)
+            {
+                // Trường văn bản: đọc giá trị (giới hạn kích thước để tránh bị lạm dụng).
+                using var textReader = new StreamReader(section.Body, System.Text.Encoding.UTF8, leaveOpen: true);
+                var buffer = new char[4097];
+                var read = await textReader.ReadBlockAsync(buffer, 0, buffer.Length);
+                if (read > 4096) throw new DomainException($"Trường '{name}' quá dài.");
+                fields[name] = new string(buffer, 0, read);
+                continue;
+            }
+
+            if (!name.Equals("File", StringComparison.OrdinalIgnoreCase)) continue;
+
+            var title = (fields.GetValueOrDefault("Title") ?? "").Trim();
+            if (title.Length == 0) throw new DomainException("Vui lòng nhập tên tài liệu.");
+            if (title.Length > 300) throw new DomainException("Tên tài liệu tối đa 300 ký tự.");
+
+            var description = fields.GetValueOrDefault("Description");
+            if (description is { Length: > 2000 }) throw new DomainException("Mô tả tối đa 2000 ký tự.");
+
+            if (!int.TryParse(fields.GetValueOrDefault("DepartmentId"), out var departmentId) || departmentId < 1)
+                throw new DomainException("Vui lòng chọn bộ phận.");
+
+            var categoryText = fields.GetValueOrDefault("Category");
+            var category = DocumentCategory.Overview;
+            if (!string.IsNullOrWhiteSpace(categoryText) &&
+                (!Enum.TryParse(categoryText, true, out category) || !Enum.IsDefined(category)))
+                throw new DomainException("Vui lòng chọn loại tài liệu (Tổng quan / Chuyên môn).");
+
+            int? folderId = null;
+            var folderText = fields.GetValueOrDefault("FolderId");
+            if (!string.IsNullOrWhiteSpace(folderText))
+            {
+                if (!int.TryParse(folderText, out var fid)) throw new DomainException("Thư mục không hợp lệ.");
+                folderId = fid;
+            }
+
+            var fileName = HeaderUtilities.RemoveQuotes(
+                !StringSegment.IsNullOrEmpty(disposition.FileNameStar) ? disposition.FileNameStar : disposition.FileName).Value ?? "";
+
+            var result = await _service.UploadAsync(
+                new UploadDocumentCommand(title, description, departmentId, category, folderId, fileName, section.Body), ct);
+            return CreatedAtAction(nameof(Get), new { id = result.Id }, result);
+        }
+
+        throw new DomainException("Vui lòng chọn file để tải lên.");
     }
 
     /// <summary>Duyệt thư mục: thư mục con + tài liệu của thư mục hiện tại (hoặc tìm kiếm trong tab).</summary>

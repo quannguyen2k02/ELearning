@@ -8,6 +8,7 @@ import { t } from './i18n'
 import LanguageSwitcher from './components/LanguageSwitcher.vue'
 import Icon from './components/Icon.vue'
 import DialogHost from './components/DialogHost.vue'
+import GlobalLoading from './components/GlobalLoading.vue'
 import ChangePasswordModal from './components/ChangePasswordModal.vue'
 
 const auth = useAuthStore()
@@ -78,5 +79,6 @@ function logout() {
     <ChangePasswordModal v-if="showPwd" @close="showPwd = false" />
   </div>
 
+  <GlobalLoading />
   <DialogHost />
 </template>

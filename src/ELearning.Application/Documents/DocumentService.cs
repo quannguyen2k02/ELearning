@@ -74,8 +74,6 @@ public class DocumentService : IDocumentService
 
     public async Task<DocumentDto> UploadAsync(UploadDocumentCommand cmd, CancellationToken ct)
     {
-        if (cmd.Length <= 0)
-            throw new DomainException("File rỗng.");
         if (!Enum.IsDefined(cmd.Category))
             throw new DomainException("Vui lòng chọn loại tài liệu (Tổng quan / Chuyên môn).");
 
@@ -107,7 +105,14 @@ public class DocumentService : IDocumentService
         var uploadedAt = DateTime.UtcNow;
         var localDate = uploadedAt.AddHours(7);
 
-        var stored = await _storage.SaveAsync(cmd.Content, extension, ct);
+        // Đọc thẳng luồng upload vào kho lưu (không qua file tạm); đếm số byte thực tế đã ghi.
+        var counting = new CountingStream(cmd.Content);
+        var stored = await _storage.SaveAsync(counting, extension, ct);
+        if (counting.BytesRead <= 0)
+        {
+            _storage.Delete(stored);
+            throw new DomainException("File rỗng.");
+        }
 
         var doc = new Document
         {
@@ -118,7 +123,7 @@ public class DocumentService : IDocumentService
             FileName = Path.GetFileName(cmd.FileName),
             StoredFileName = stored,
             ContentType = contentType,
-            FileSize = cmd.Length,
+            FileSize = counting.BytesRead,
             Kind = kind,
             Category = cmd.Category,
             FolderId = cmd.FolderId,
