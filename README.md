@@ -72,6 +72,15 @@ API tự phục vụ giao diện nếu có thư mục `wwwroot`, nên chỉ cầ
 
 Mỗi lần sửa giao diện cần build lại và chép lại `dist` trước khi publish.
 
+### Đặt giao diện Vue ở port riêng, tách khỏi API
+
+Cách này cho Vue gọi **thẳng** API (không qua proxy), phù hợp khi upload file lớn.
+
+1. Trên API (IIS), khai báo origin của giao diện trong `appsettings.Production.json`, ví dụ `"Cors": { "Origins": [ "http://10.69.230.66:8080" ] }` (đúng giao thức, IP và port), rồi restart site API.
+2. Trong `client`, sao chép `.env.production.example` thành `.env.production`, sửa `VITE_API_URL` thành địa chỉ API (ví dụ `http://10.69.230.66:8075`), rồi `npm run build`.
+3. Tạo site IIS mới, port riêng (ví dụ 8080), trỏ vào thư mục chứa nội dung `client/dist`. Cài module **URL Rewrite**; file `web.config` đi kèm (từ `client/public`) lo việc trả về `index.html` cho mọi đường dẫn của Vue Router.
+4. Khi **không** đặt `VITE_API_URL`, giao diện vẫn gọi `/api` cùng origin như trước (dùng với proxy của Vite hoặc khi API tự phục vụ `wwwroot`).
+
 ## Chạy API bằng Docker
 
 ```bash

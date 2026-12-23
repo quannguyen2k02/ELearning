@@ -4,7 +4,12 @@ import { t, locale } from '../i18n'
 
 export const TOKEN_KEY = 'elearning_token'
 
-const http = axios.create({ baseURL: '/api' })
+// Mặc định gọi /api cùng origin (qua proxy của Vite hoặc khi API tự phục vụ giao diện).
+// Khi giao diện đặt ở port riêng, khai báo VITE_API_URL (ví dụ http://10.69.230.66:8075) trong .env.production
+// để gọi thẳng API, không đi qua proxy (tải file lớn ổn định hơn). API cần khai báo origin này ở Cors:Origins.
+export const API_BASE = ((import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')) + '/api'
+
+const http = axios.create({ baseURL: API_BASE })
 
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
