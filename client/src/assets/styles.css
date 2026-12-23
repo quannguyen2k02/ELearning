@@ -1,3 +1,15 @@
+/* Be Vietnam Pro nạp cục bộ (offline, không phụ thuộc Google Fonts).
+   Đặt các file .ttf vào client/public/fonts/ (xem README.md trong thư mục đó).
+   Thiếu file thì trình duyệt tự dùng font hệ thống trong biến --font. */
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 400; font-style: normal; font-display: swap;
+  src: local('Be Vietnam Pro'), local('BeVietnamPro-Regular'), url('/fonts/BeVietnamPro-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 500; font-style: normal; font-display: swap;
+  src: local('Be Vietnam Pro Medium'), local('BeVietnamPro-Medium'), url('/fonts/BeVietnamPro-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 600; font-style: normal; font-display: swap;
+  src: local('Be Vietnam Pro SemiBold'), local('BeVietnamPro-SemiBold'), url('/fonts/BeVietnamPro-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Be Vietnam Pro'; font-weight: 700; font-style: normal; font-display: swap;
+  src: local('Be Vietnam Pro Bold'), local('BeVietnamPro-Bold'), url('/fonts/BeVietnamPro-Bold.ttf') format('truetype'); }
+
 /* ==========================================================================
    E-Learning – hệ thống giao diện
    Tone tối xanh navy, điểm nhấn xanh dương (theo ảnh mẫu); chữ Be Vietnam Pro.
