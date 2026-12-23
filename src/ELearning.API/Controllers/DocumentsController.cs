@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ELearning.API.Filters;
 using ELearning.Application.Common.Models;
 using ELearning.Application.Documents;
 using ELearning.Domain.Common;
@@ -43,6 +44,7 @@ public class DocumentsController : ControllerBase
     /// </summary>
     [HttpPost]
     [DisableRequestSizeLimit]
+    [DisableFormValueModelBinding]
     [EnableRateLimiting("uploads")]
     public async Task<ActionResult<DocumentDto>> Upload(CancellationToken ct)
     {
