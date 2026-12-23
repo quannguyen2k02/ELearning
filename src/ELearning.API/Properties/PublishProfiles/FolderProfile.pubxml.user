@@ -3,7 +3,7 @@
 <Project>
   <PropertyGroup>
     <_PublishTargetUrl>D:\ELearning\ELearning\src\ELearning.API\bin\Release\net9.0\publish\</_PublishTargetUrl>
-    <History>True|2026-12-15T03:30:58.1487600Z||;True|2026-12-15T09:52:44.6387314+07:00||;True|2026-12-08T12:47:37.0565761+07:00||;True|2026-12-05T13:10:49.3086963+07:00||;</History>
+    <History>True|2026-12-23T01:44:48.1262984Z||;True|2026-12-23T08:42:27.1414793+07:00||;True|2026-12-15T10:30:58.1487600+07:00||;True|2026-12-15T09:52:44.6387314+07:00||;True|2026-12-08T12:47:37.0565761+07:00||;True|2026-12-05T13:10:49.3086963+07:00||;</History>
     <LastFailureDetails />
   </PropertyGroup>
 </Project>

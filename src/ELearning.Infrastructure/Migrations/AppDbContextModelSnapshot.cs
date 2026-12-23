@@ -421,8 +421,7 @@ namespace ELearning.Infrastructure.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("EvaluationComment")
-                        .HasMaxLength(2000)
-                        .HasColumnType("varchar(2000)");
+                        .HasColumnType("longtext");
 
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("tinyint(1)");

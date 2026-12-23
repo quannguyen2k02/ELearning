@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ELearning.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261215112945_AddDocumentFolders")]
-    partial class AddDocumentFolders
+    [Migration("20261223014408_ini")]
+    partial class ini
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -420,7 +420,16 @@ namespace ELearning.Infrastructure.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
 
+                    b.Property<DateTime?>("EvaluatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("EvaluationComment")
+                        .HasColumnType("longtext");
+
                     b.Property<bool>("IsCompleted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool?>("IsPassed")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<int>("PlanId")

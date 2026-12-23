@@ -8,7 +8,7 @@ namespace ELearning.Infrastructure.Persistence;
 /// <summary>Tạo bảng (EnsureCreated) và dữ liệu mẫu lần chạy đầu tiên. Mật khẩu mặc định: Password@123</summary>
 public static class DbSeeder
 {
-    public const string DefaultPassword = "Password@123";
+    public const string DefaultPassword = "WVNATD";
 
     public static async Task SeedAsync(AppDbContext db, IPasswordHasher hasher)
     {
