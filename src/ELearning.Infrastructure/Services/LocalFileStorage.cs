@@ -19,10 +19,18 @@ public class LocalFileStorage : IFileStorage
     public async Task<string> SaveAsync(Stream content, string extension, CancellationToken ct = default)
     {
         var name = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-        await using var target = new FileStream(PathOf(name), FileMode.CreateNew, FileAccess.Write, FileShare.None,
-            bufferSize: 81920, useAsync: true);
-        await content.CopyToAsync(target, ct);
-        return name;
+        try
+        {
+            await using var target = new FileStream(PathOf(name), FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                bufferSize: 81920, useAsync: true);
+            await content.CopyToAsync(target, ct);
+            return name;
+        }
+        catch
+        {
+            Delete(name); // upload bị ngắt giữa chừng: không để lại file dở dang
+            throw;
+        }
     }
 
     public Stream Open(string storedFileName)

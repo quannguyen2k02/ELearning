@@ -17,6 +17,8 @@ public class GlobalExceptionHandler : IExceptionHandler
         {
             DomainException => (StatusCodes.Status400BadRequest, "Yêu cầu không hợp lệ"),
             BadHttpRequestException bad => (bad.StatusCode, "Yêu cầu không hợp lệ"), // vd. vượt giới hạn dung lượng, body bị ngắt giữa chừng
+            IOException io when io.Message.Contains("Unexpected end of Stream", StringComparison.OrdinalIgnoreCase)
+                => (StatusCodes.Status400BadRequest, "Dữ liệu tải lên bị ngắt giữa chừng (kết nối bị đóng hoặc proxy cắt request)"),
             NotFoundException => (StatusCodes.Status404NotFound, "Không tìm thấy"),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Không có quyền"),
             ConflictException => (StatusCodes.Status409Conflict, "Xung đột dữ liệu"),
