@@ -1,4 +1,4 @@
-import http, { TOKEN_KEY } from './http'
+import http, { API_BASE, TOKEN_KEY } from './http'
 
 export const authApi = {
   login: (body) => http.post('/auth/login', body).then((r) => r.data),
@@ -40,7 +40,7 @@ export const documentApi = {
   remove: (id) => http.delete(`/documents/${id}`),
   /** URL dùng cho <video>, <a>, window.open (không gửi được header nên truyền token qua query). */
   fileUrl: (id, download = false) =>
-    `/api/documents/${id}/file?download=${download}&access_token=${encodeURIComponent(
+    `${API_BASE}/documents/${id}/file?download=${download}&access_token=${encodeURIComponent(
       localStorage.getItem(TOKEN_KEY) || ''
     )}`
 }
@@ -65,7 +65,7 @@ export const planApi = {
   removeAttachment: (id, taskId, attachmentId) =>
     http.delete(`/training-plans/${id}/tasks/${taskId}/attachments/${attachmentId}`).then((r) => r.data),
   attachmentUrl: (id, taskId, attachmentId, download = false) =>
-    `/api/training-plans/${id}/tasks/${taskId}/attachments/${attachmentId}?download=${download}&access_token=${encodeURIComponent(
+    `${API_BASE}/training-plans/${id}/tasks/${taskId}/attachments/${attachmentId}?download=${download}&access_token=${encodeURIComponent(
       localStorage.getItem(TOKEN_KEY) || ''
     )}`,
   extendDeadline: (id, taskId, body) =>
