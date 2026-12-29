@@ -50,12 +50,14 @@ export const planApi = {
   list: (params) => http.get('/training-plans', { params }).then((r) => r.data),
   /** Dashboard: số kế hoạch được giao / đã hoàn thành / còn lại (theo quyền xem). */
   stats: (params) => http.get('/training-plans/stats', { params }).then((r) => r.data),
+  /** Trang Tổng quan: biểu đồ tròn + theo bộ phận/nhân viên, lọc theo khoảng ngày giao from…to. */
+  dashboard: (params) => http.get('/training-plans/dashboard', { params }).then((r) => r.data),
   notifications: () => http.get('/training-plans/notifications').then((r) => r.data),
   extendPlanDeadline: (id, body) => http.put(`/training-plans/${id}/deadline`, body).then((r) => r.data),
   assignees: () => http.get('/training-plans/assignees').then((r) => r.data),
   get: (id) => http.get(`/training-plans/${id}`).then((r) => r.data),
   create: (body) => http.post('/training-plans', body).then((r) => r.data),
-  /** Hoàn thành / bỏ hoàn thành một kế hoạch nhỏ. Ghi chú và tệp đính kèm không bắt buộc. */
+  /** Hoàn thành / bỏ hoàn thành một hạng mục. Ghi chú và tệp đính kèm không bắt buộc. */
   setCompletion: (id, taskId, { completed, note, files = [] }) => {
     const fd = new FormData()
     fd.append('Completed', completed)
@@ -71,11 +73,11 @@ export const planApi = {
     )}`,
   extendDeadline: (id, taskId, body) =>
     http.put(`/training-plans/${id}/tasks/${taskId}/deadline`, body).then((r) => r.data),
-  /** Mentor quản lý kế hoạch nhỏ sau khi kế hoạch đã được giao. */
+  /** Mentor quản lý hạng mục sau khi kế hoạch đã được giao. */
   addTask: (id, body) => http.post(`/training-plans/${id}/tasks`, body).then((r) => r.data),
   updateTask: (id, taskId, body) => http.put(`/training-plans/${id}/tasks/${taskId}`, body).then((r) => r.data),
   removeTask: (id, taskId) => http.delete(`/training-plans/${id}/tasks/${taskId}`).then((r) => r.data),
-  /** Đánh giá Đạt / Không đạt một kế hoạch nhỏ đã hoàn thành. */
+  /** Đánh giá Đạt / Không đạt một hạng mục đã hoàn thành. */
   evaluateTask: (id, taskId, body) => http.post(`/training-plans/${id}/tasks/${taskId}/evaluation`, body).then((r) => r.data),
   /** Đánh Fail cả kế hoạch lớn (kèm lý do) bất cứ lúc nào. */
   failPlan: (id, body) => http.post(`/training-plans/${id}/fail`, body).then((r) => r.data),

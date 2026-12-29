@@ -3,7 +3,8 @@ import { useAuthStore } from '../stores/auth'
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { public: true } },
-  { path: '/', redirect: '/documents' },
+  { path: '/', redirect: '/dashboard' },
+  { path: '/dashboard', name: 'dashboard', component: () => import('../views/DashboardView.vue') },
   { path: '/documents', name: 'documents', component: () => import('../views/DocumentsView.vue') },
   // Trang xem trực tiếp csv / xlsx (mở ở tab mới, không có sidebar)
   { path: '/view/:id', name: 'doc-view', component: () => import('../views/DocViewView.vue'), props: true, meta: { bare: true } },

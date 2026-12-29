@@ -30,7 +30,8 @@ const ICONS = {
   left: ['M15 6l-6 6 6 6'],
   right: ['M9 6l6 6-6 6'],
   key: ['M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8z', 'M15.5 7.5l3 3L22 7l-3-3'],
-  shield: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z']
+  shield: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'],
+  chart: ['M12 12L12 3a9 9 0 1 0 9 9z', 'M14 3.5A9 9 0 0 1 20.5 10H14v-6.5z']
 }
 const paths = computed(() => ICONS[props.name] ?? [])
 </script>

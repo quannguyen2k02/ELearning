@@ -13,6 +13,7 @@ public interface ITrainingPlanService
 {
     Task<PagedResult<TrainingPlanSummaryDto>> ListAsync(TrainingPlanQuery query, CancellationToken ct);
     Task<TrainingPlanStatsDto> GetStatsAsync(CancellationToken ct);
+    Task<TrainingPlanDashboardDto> GetDashboardAsync(DateTime? from, DateTime? to, CancellationToken ct);
     Task<List<AssigneeDto>> ListAssigneesAsync(CancellationToken ct);
     Task<PlanNotificationDto> GetNotificationsAsync(CancellationToken ct);
     Task<TrainingPlanDetailDto> GetAsync(int id, CancellationToken ct);
@@ -157,8 +158,120 @@ public class TrainingPlanService : ITrainingPlanService
             FailedPlans: rows.Count(r => r.Status == PlanStatus.Failed),
             OverduePlans: rows.Count(r => IsLate(r.Status, r.IsOverdue, r.OverdueTasks)),
             TotalTasks: rows.Sum(r => r.TotalTasks),
-            CompletedTasks: rows.Sum(r => r.CompletedTasks));
+            CompletedTasks: rows.Sum(r => r.CompletedTasks),
+            OverdueTasks: rows.Sum(r => r.OverdueTasks));
     }
+
+    // Trang Tổng quan riêng: phạm vi theo vai trò, lọc theo khoảng ngày giao.
+    //  - Admin: tất cả (thêm ByDepartment)   - Manager: nhân viên trong bộ phận mình
+    //  - Mentor: kế hoạch do mình giao       - IDL: kế hoạch được giao cho mình (MyPlans)
+    public async Task<TrainingPlanDashboardDto> GetDashboardAsync(DateTime? from, DateTime? to, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var me = _user.Id;
+
+        var scope = _user.Role == Role.Mentor
+            ? _db.TrainingPlans.AsNoTracking().Where(p => p.MentorId == me)
+            : Visible(_db.TrainingPlans.AsNoTracking());
+
+        if (from.HasValue)
+        {
+            var f = from.Value.ToUniversalTime();
+            scope = scope.Where(p => p.CreatedAt >= f);
+        }
+        if (to.HasValue)
+        {
+            var t = to.Value.ToUniversalTime();
+            scope = scope.Where(p => p.CreatedAt <= t);
+        }
+
+        var raw = await scope.Select(p => new
+        {
+            p.Status,
+            IsOverdue = p.Status == PlanStatus.InProgress && p.Deadline < now,
+            TotalTasks = p.Tasks.Count,
+            CompletedTasks = p.Tasks.Count(x => x.IsCompleted),
+            OverdueTasks = p.Tasks.Count(x => !x.IsCompleted && x.Deadline < now),
+            p.EmployeeId, p.Employee.EmployeeCode, p.Employee.FullName, p.Employee.Role,
+            p.Employee.DepartmentId, DepartmentName = p.Employee.Department.Name
+        }).ToListAsync(ct);
+
+        var rows = raw.Select(r => new DashboardStatRow(
+            r.Status, r.IsOverdue, r.TotalTasks, r.CompletedTasks, r.OverdueTasks,
+            r.EmployeeId, r.EmployeeCode, r.FullName, r.Role, r.DepartmentId, r.DepartmentName)).ToList();
+
+        var byDepartment = _user.Role == Role.Admin
+            ? rows.GroupBy(r => r.DepartmentId)
+                .Select(g => new DepartmentStatsDto(g.Key, g.First().DepartmentName, AggregateStats(g)))
+                .OrderBy(d => d.DepartmentName).ToList()
+            : new List<DepartmentStatsDto>();
+
+        var byEmployee = _user.Role == Role.IDL
+            ? new List<EmployeeStatsDto>()
+            : rows.GroupBy(r => r.EmployeeId)
+                .Select(g =>
+                {
+                    var first = g.First();
+                    return new EmployeeStatsDto(first.EmployeeId, first.EmployeeCode, first.FullName,
+                        first.Role, first.DepartmentId, first.DepartmentName, AggregateStats(g));
+                })
+                .OrderByDescending(e => e.Stats.OverduePlans)
+                .ThenBy(e => e.Stats.TotalTasks == 0 ? 1d : (double)e.Stats.CompletedTasks / e.Stats.TotalTasks)
+                .ThenBy(e => e.FullName)
+                .ToList();
+
+        var myPlans = new List<TrainingPlanSummaryDto>();
+        if (_user.Role == Role.IDL)
+        {
+            var plans = await scope
+                .Include(p => p.Employee).ThenInclude(e => e.Department)
+                .Include(p => p.Mentor)
+                .Include(p => p.Tasks)
+                .ToListAsync(ct);
+            myPlans = plans
+                .OrderByDescending(p => IsLatePlan(p, now))
+                .ThenBy(p => p.Status switch
+                {
+                    PlanStatus.InProgress => 0,
+                    PlanStatus.AwaitingEvaluation => 1,
+                    PlanStatus.Passed => 2,
+                    _ => 3
+                })
+                .ThenBy(p => p.Deadline)
+                .Select(p => TrainingPlanMapper.ToSummary(p, now))
+                .ToList();
+        }
+
+        return new TrainingPlanDashboardDto(AggregateStats(rows), byDepartment, byEmployee, myPlans);
+    }
+
+    private sealed record DashboardStatRow(
+        PlanStatus Status, bool IsOverdue, int TotalTasks, int CompletedTasks, int OverdueTasks,
+        int EmployeeId, string EmployeeCode, string FullName, Role Role, int DepartmentId, string DepartmentName);
+
+    private static PlanStatsGroupDto AggregateStats(IEnumerable<DashboardStatRow> rows)
+    {
+        var list = rows.ToList();
+        static bool IsLate(PlanStatus status, bool isOverdue, int overdueTasks) =>
+            status is (PlanStatus.InProgress or PlanStatus.AwaitingEvaluation) && (isOverdue || overdueTasks > 0);
+
+        return new PlanStatsGroupDto(
+            TotalPlans: list.Count,
+            CompletedPlans: list.Count(r => r.Status is PlanStatus.Passed or PlanStatus.Failed),
+            RemainingPlans: list.Count(r => r.Status is PlanStatus.InProgress or PlanStatus.AwaitingEvaluation),
+            InProgressPlans: list.Count(r => r.Status == PlanStatus.InProgress),
+            AwaitingEvaluationPlans: list.Count(r => r.Status == PlanStatus.AwaitingEvaluation),
+            PassedPlans: list.Count(r => r.Status == PlanStatus.Passed),
+            FailedPlans: list.Count(r => r.Status == PlanStatus.Failed),
+            OverduePlans: list.Count(r => IsLate(r.Status, r.IsOverdue, r.OverdueTasks)),
+            TotalTasks: list.Sum(r => r.TotalTasks),
+            CompletedTasks: list.Sum(r => r.CompletedTasks),
+            OverdueTasks: list.Sum(r => r.OverdueTasks));
+    }
+
+    private static bool IsLatePlan(TrainingPlan p, DateTime now) =>
+        p.Status is (PlanStatus.InProgress or PlanStatus.AwaitingEvaluation)
+        && (p.IsOverdue(now) || p.Tasks.Any(t => t.IsOverdue(now)));
 
     // Cấp trên giao cho cấp dưới: Admin > Manager > Mentor > IDL.
     // Admin giao cho mọi bộ phận; Manager / Mentor chỉ giao cho nhân viên cùng bộ phận.

@@ -42,7 +42,8 @@ public static class DbSeeder
             Make("V23060822", "Ethan Le", Role.IDL, atd, Gender.Male),
             Make("V22070015", "Devil Nguyen", Role.Mentor, atd, Gender.Male),
             Make("V25060024", "Ace Bui", Role.IDL, atd, Gender.Male),
-            Make("V25020005", "Dinh Nguyen", Role.IDL, atd, Gender.Male));
+            Make("V25020005", "Dinh Nguyen", Role.IDL, atd, Gender.Male),
+            Make("V21050063", "Levi Chu", Role.Manager, atd, Gender.Male));
 
         await db.SaveChangesAsync();
     }

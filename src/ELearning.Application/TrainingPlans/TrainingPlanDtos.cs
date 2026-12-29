@@ -79,7 +79,8 @@ public record PlanStatsGroupDto(
     int FailedPlans,
     int OverduePlans,
     int TotalTasks,
-    int CompletedTasks);
+    int CompletedTasks,
+    int OverdueTasks);
 
 /// <summary>
 /// Dashboard kế hoạch đào tạo:
@@ -87,6 +88,26 @@ public record PlanStatsGroupDto(
 /// Given = phần do chính nhân viên giao cho người khác.
 /// </summary>
 public record TrainingPlanStatsDto(PlanStatsGroupDto Received, PlanStatsGroupDto Given);
+
+/// <summary>Số liệu của một bộ phận trên trang Tổng quan (chỉ Admin).</summary>
+public record DepartmentStatsDto(int DepartmentId, string DepartmentName, PlanStatsGroupDto Stats);
+
+/// <summary>Số liệu của một nhân viên trên trang Tổng quan.</summary>
+public record EmployeeStatsDto(
+    int EmployeeId, string EmployeeCode, string FullName, Role Role,
+    int DepartmentId, string DepartmentName, PlanStatsGroupDto Stats);
+
+/// <summary>
+/// Dữ liệu trang Tổng quan (đã lọc theo khoảng ngày giao):
+/// Overview theo vai trò — Admin: tất cả; Manager: bộ phận mình;
+/// Mentor: kế hoạch do mình giao; IDL: kế hoạch được giao cho mình.
+/// ByDepartment chỉ có ở Admin, MyPlans chỉ có ở IDL.
+/// </summary>
+public record TrainingPlanDashboardDto(
+    PlanStatsGroupDto Overview,
+    List<DepartmentStatsDto> ByDepartment,
+    List<EmployeeStatsDto> ByEmployee,
+    List<TrainingPlanSummaryDto> MyPlans);
 
 /// <summary>Nhân viên có thể được giao kế hoạch (dùng cho dropdown khi tạo kế hoạch).</summary>
 public record AssigneeDto(int Id, string EmployeeCode, string FullName, Role Role, string DepartmentName);

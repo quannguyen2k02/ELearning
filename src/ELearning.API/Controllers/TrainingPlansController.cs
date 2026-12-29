@@ -39,6 +39,13 @@ public class TrainingPlansController : ControllerBase
     public async Task<ActionResult<TrainingPlanStatsDto>> Stats(CancellationToken ct) =>
         Ok(await _service.GetStatsAsync(ct));
 
+    /// <summary>Trang Tổng quan: biểu đồ tròn + theo bộ phận/nhân viên (Admin), theo nhân viên
+    /// (Manager, Mentor đã giao), kế hoạch của tôi (IDL). Lọc theo khoảng ngày giao từ…đến… (để trống = không giới hạn).</summary>
+    [HttpGet("dashboard")]
+    public async Task<ActionResult<TrainingPlanDashboardDto>> Dashboard(
+        [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct) =>
+        Ok(await _service.GetDashboardAsync(from, to, ct));
+
     /// <summary>Nhân viên cấp dưới có thể được giao kế hoạch (Admin: mọi bộ phận; còn lại: cùng bộ phận).</summary>
     [HttpGet("assignees"), Authorize(Roles = Assigners)]
     public async Task<ActionResult<List<AssigneeDto>>> Assignees(CancellationToken ct) =>

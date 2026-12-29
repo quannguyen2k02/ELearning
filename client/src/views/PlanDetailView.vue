@@ -52,8 +52,8 @@ async function run(fn) {
   }
 }
 
-// ---------- Hoàn thành kế hoạch nhỏ (ghi chú + tệp đính kèm, không bắt buộc) ----------
-const completing = ref(null) // id kế hoạch nhỏ đang mở form
+// ---------- Hoàn thành hạng mục (ghi chú + tệp đính kèm, không bắt buộc) ----------
+const completing = ref(null) // id hạng mục đang mở form
 const complete = reactive({ note: '', files: [] })
 
 function openComplete(task) {
@@ -89,7 +89,7 @@ async function removeAttachment(task, att) {
   if (ok) await run(() => planApi.removeAttachment(plan.value.id, task.id, att.id))
 }
 
-// ---------- Đặt lại deadline kế hoạch nhỏ ----------
+// ---------- Đặt lại deadline hạng mục ----------
 const extending = ref(null)
 const ext = reactive({ date: '', reason: '' })
 function openExtend(task) { extending.value = task.id; ext.date = ''; ext.reason = '' }
@@ -107,7 +107,7 @@ async function confirmExtendPlan() {
   if (ok) extendingPlan.value = false
 }
 
-// ---------- Mentor: thêm / sửa kế hoạch nhỏ ----------
+// ---------- Mentor: thêm / sửa hạng mục ----------
 const taskForm = reactive({ open: false, id: null, title: '', description: '', date: '', originalDeadline: null, error: '' })
 
 function openAddTask() {
@@ -146,7 +146,7 @@ async function removeTask(task) {
   if (ok) await run(() => planApi.removeTask(plan.value.id, task.id))
 }
 
-// ---------- Mentor: đánh giá kế hoạch nhỏ ----------
+// ---------- Mentor: đánh giá hạng mục ----------
 const taskEval = reactive({ task: null, comment: '', error: '' })
 function openTaskEval(task) {
   Object.assign(taskEval, { task, comment: task.evaluationComment ?? '', error: '' })
@@ -281,7 +281,7 @@ async function remove() {
             </li>
           </ul>
 
-          <!-- Kết quả mentor đánh giá kế hoạch nhỏ -->
+          <!-- Kết quả mentor đánh giá hạng mục -->
           <div v-if="task.isPassed !== null && task.isPassed !== undefined" class="eval-box" :class="task.isPassed ? 'pass' : 'fail'">
             <span class="badge" :class="task.isPassed ? 'badge-green' : 'badge-red'">
               {{ task.isPassed ? t('pd.taskPassed') : t('pd.taskFailed') }}
@@ -290,7 +290,7 @@ async function remove() {
             <div v-if="task.evaluationComment" class="small">{{ task.evaluationComment }}</div>
           </div>
 
-          <!-- Mentor: sửa / xóa / đánh giá kế hoạch nhỏ -->
+          <!-- Mentor: sửa / xóa / đánh giá hạng mục -->
           <div v-if="canManage && !evaluated" class="actions task-actions">
             <button v-if="task.isCompleted" class="btn-secondary btn-sm" :disabled="busy" @click="openTaskEval(task)">
               <Icon name="check" :size="14" /> {{ task.isPassed === null || task.isPassed === undefined ? t('pd.evalTask') : t('pd.reEvalTask') }}
@@ -357,7 +357,7 @@ async function remove() {
       <button class="btn-danger btn-sm" @click="remove"><Icon name="trash" :size="15" /> {{ t('pd.deletePlan') }}</button>
     </div>
 
-    <!-- Thêm / sửa kế hoạch nhỏ -->
+    <!-- Thêm / sửa hạng mục -->
     <Modal v-if="taskForm.open" :title="taskForm.id ? t('pd.editTask') : t('pd.addTask')" @close="closeTaskForm">
       <form @submit.prevent="submitTaskForm">
         <div v-if="taskForm.error" class="alert alert-error" role="alert">{{ taskForm.error }}</div>
@@ -382,7 +382,7 @@ async function remove() {
       </form>
     </Modal>
 
-    <!-- Đánh giá kế hoạch nhỏ -->
+    <!-- Đánh giá hạng mục -->
     <Modal v-if="taskEval.task" :title="t('pd.evalTask')" @close="closeTaskEval">
       <div v-if="taskEval.error" class="alert alert-error" role="alert">{{ taskEval.error }}</div>
       <p class="dialog-message"><strong>{{ taskEval.task.title }}</strong></p>

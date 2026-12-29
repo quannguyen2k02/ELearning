@@ -61,6 +61,7 @@ function logout() {
       <!-- Tầng 2: menu ngang -->
       <div class="site-header-nav">
         <nav class="topnav" :aria-label="t('brand.sub')">
+          <router-link to="/dashboard"><Icon name="chart" /><span>{{ t('nav.dashboard') }}</span></router-link>
           <router-link to="/documents"><Icon name="file" /><span>{{ t('nav.documents') }}</span></router-link>
           <router-link v-if="auth.canViewEmployees" to="/employees"><Icon name="users" /><span>{{ t('nav.employees') }}</span></router-link>
           <router-link v-if="auth.canViewDepartments" to="/departments"><Icon name="building" /><span>{{ t('nav.departments') }}</span></router-link>

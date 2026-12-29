@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 import { t } from '../i18n'
 
-// Dải tiến độ: mỗi đoạn là một kế hoạch nhỏ.
+// Dải tiến độ: mỗi đoạn là một hạng mục.
 // Đặc: đã hoàn thành · Đỏ: quá hạn · Rỗng: chưa làm.
-// Truyền `items` (danh sách kế hoạch nhỏ, đúng thứ tự) hoặc `total`/`done`/`overdue` (số lượng).
+// Truyền `items` (danh sách hạng mục, đúng thứ tự) hoặc `total`/`done`/`overdue` (số lượng).
 const props = defineProps({
   items: { type: Array, default: null },
   total: { type: Number, default: 0 },
